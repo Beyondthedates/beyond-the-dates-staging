@@ -3,6 +3,7 @@
 
 .activation-card{max-width:480px;margin:24px auto;padding:30px;background:#f8f5ee;color:#292929;border:1px solid #c6a76b;border-radius:10px;text-align:left}.activation-card label{display:block;font-weight:bold}.activation-card input{display:block;width:100%;padding:14px;margin:8px 0 16px;border:1px solid #927746;border-radius:5px;font:16px Arial,sans-serif}.activation-card .btn{width:100%;margin:8px 0;cursor:pointer}.activation-card .note{color:#555}.activation-card h2{color:#806333}.activation-card button:focus-visible,.activation-card input:focus-visible{outline:3px solid #927746;outline-offset:3px}
 </style></head><body><div style="background:#d7b77b;color:#171b20;text-align:center;padding:12px;font: bold 14px Arial">STAGING PREVIEW â Fictional information only. <a style="color:#171b20" href="?device=demo">Test activation</a></div><header><strong>BEYOND THE DATES</strong><nav aria-label="Main navigation"><a href="#how">How it works</a><a href="#products">Memorials</a><a href="#sample">Sample memorial</a><a href="#demo">Interactive Demo</a><a href="#contact">Contact</a></nav></header><main><section class="hero"><img class="logo" src="https://beyondthedates.life/logo.jpg" alt="Beyond the Dates â Because every life is more than two dates carved in stone. Remember, Preserve, Connect."><h1>Every life has a story.<br>Let their story live on.</h1><p>Preserve the photographs, voices, stories and precious memories of someone you love, and share them with generations to come.</p><a class="btn" href="#products">Explore our memorials</a><a class="btn outline" href="?device=demo">Preview Device Activation</a></section><section id="how" class="light center"><div class="eyebrow">A simple connection</div><h2>More than a name carved in stone.</h2><div class="grid"><article class="tile"><div class="symbol">01</div><h3>Choose a memorial</h3><p>Select a decorative memorial device designed to attach to a headstone, subject to cemetery approval.</p></article><article class="tile"><div class="symbol">02</div><h3>Preserve their story</h3><p>Create a personal memorial with family photographs, stories, videos and voice recordings.</p></article><article class="tile"><div class="symbol">03</div><h3>Tap or scan</h3><p>Visitors can tap a compatible NFC phone or scan the QR code with their camera to open the same memorial page.</p></article></div></section><section id="products" class="center"><div class="eyebrow">Designed with meaning</div><h2>A memorial as unique as their life.</h2><div class="grid"><article class="tile"><div class="symbol">â</div><h3>Classic Memorial</h3><p>A timeless, understated plaque.</p></article><article class="tile"><div class="symbol">â</div><h3>Signature Memorial</h3><p>Crosses, praying hands with a Bible, hearts and other meaningful designs.</p></article><article class="tile"><div class="symbol">â</div><h3>Custom Memorial</h3><p>A personalized design that reflects a life well lived.</p></article></div><p class="note">Product concepts in development. Pricing and availability to be announced.</p></section><section class="light center"><div class="eyebrow">Our commitment</div><h2>One purchase. Memories to cherish.</h2><p>Our planned standard package includes 500 MB with no annual storage fee. Optional one-time storage upgrades extend the allowance up to 5 GB. Additional storage above 5 GB is planned at $10 per extra GB per year, up to 10 GB. Our planned service combines a physical memorial device with a family-managed digital memorial.</p><p class="note">Hosting duration, storage allowances and service terms will be finalized before orders open.</p></section><section id="demo" class="center"><div class="eyebrow">Experience the difference</div><h2>Every life has a story.</h2><p>Explore an interactive memorial, light a virtual candle, leave a memory and discover how family trees connect generations.</p><a class="btn" href="?device=demo">Preview Device Activation</a><p class="note">Early test version with fictional information and simulated notifications. Please use sample information only.</p></section><section id="sample" class="center"><div class="eyebrow">Experience the difference</div><h2>A sample memorial</h2><article class="sample"><div class="eyebrow" style="color:#806333">In loving memory Â· Fictional example</div><h2>James William Anderson</h2><p>1948 â 2025</p><p><i>A loving husband, father, grandfather and friend.</i></p><details open><summary>His life story</summary><p>James loved fishing, spending time outdoors and sharing Sunday afternoons with his family. His kindness and laughter are remembered by everyone who knew him.</p></details><details><summary>Photo gallery</summary><p>Family photographs will appear here in the finished service.</p></details><details><summary>Videos and voice recordings</summary><p>Recorded memories will appear here in the finished service.</p></details><details><summary>Family memories</summary><p>A place for approved tributes and stories from loved ones.</p></details></article></section><section id="contact" class="light center"><h2>Help their story live on.</h2><p>Beyond the Dates is currently in development. Contact us to learn more about our planned memorial service.</p><a class="btn" href="mailto:beyondthedates.life@gmail.com">Contact us</a></section></main><footer><strong>BEYOND THE DATES</strong><p>Because every life is more than two dates carved in stone.</p><div class="eyebrow">Remember â¢ Preserve â¢ Connect</div><p class="note">Website prototype â not accepting orders or personal memorial uploads.</p></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (async function () {
     const device = new URLSearchParams(
@@ -27,62 +28,108 @@
 
     show('Beyond the Dates', 'Connecting your memorial...');
 
+    // STAGING ONLY: use the separate Supabase staging project.
+    const SUPABASE_URL = 'https://onamwjlwahkppkdjfxtt.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Bc1jsQZQTDa4H4x1ilw0WQ_rJ67YrCv';
+    const supabaseClient = window.supabase && SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+        : null;
+
     function showAccountPreview() {
-        show('Your Family Account', 'Create a new account or sign in to an existing account. This staging preview does not create accounts, send email, or save information. Use fictional details only.');
+        show('Your Family Account', 'Create a staging test account or sign in. This connects only to the separate Beyond the Dates Staging project.');
         const card = document.createElement('div');
         card.className = 'activation-card';
         card.innerHTML = `<h2>Family account access</h2>
-            <p class="note">Preview only â do not enter a real password or personal information.</p>
+            <p class="note">Staging environment. Use a test email address and a unique test password. Do not use your production password.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
               <button type="button" class="btn" id="create-tab">Create account</button>
               <button type="button" class="btn outline" id="signin-tab">Sign in</button>
             </div>
             <div id="account-form-area"></div>
-            <p class="note" id="account-message" role="status"></p>`;
+            <p class="note" id="account-message" role="status" aria-live="polite"></p>`;
         section.appendChild(card);
         const area = card.querySelector('#account-form-area');
         const message = card.querySelector('#account-message');
+        const redirectTo = window.location.origin + window.location.pathname + '?device=demo';
+
+        function setMessage(text, isError=false) {
+            message.textContent = text;
+            message.style.color = isError ? '#a12626' : '#806333';
+        }
         function render(mode) {
-            message.textContent = '';
+            setMessage('');
+            if (!supabaseClient) {
+                area.innerHTML = `<p role="alert" style="color:#a12626">The staging connection is not configured yet. Add the staging publishable key in the website code before testing registration.</p>`;
+                return;
+            }
             if (mode === 'create') {
-                area.innerHTML = `<form id="demo-account-form">
-                    <label for="first-name">First name</label><input id="first-name" autocomplete="off" placeholder="Sample first name" required>
-                    <label for="last-name">Last name</label><input id="last-name" autocomplete="off" placeholder="Sample last name" required>
-                    <label for="create-email">Email address</label><input id="create-email" type="email" autocomplete="off" placeholder="sample@example.com" required>
-                    <label for="create-password">Create password</label><input id="create-password" type="password" autocomplete="new-password" placeholder="Preview only â do not use a real password" required>
-                    <label for="confirm-password">Confirm password</label><input id="confirm-password" type="password" autocomplete="new-password" placeholder="Re-enter demo password" required>
-                    <button class="btn" type="submit">Preview account creation</button>
+                area.innerHTML = `<form id="real-account-form">
+                    <label for="first-name">First name</label><input id="first-name" autocomplete="given-name" required>
+                    <label for="last-name">Last name</label><input id="last-name" autocomplete="family-name" required>
+                    <label for="signup-email">Email address</label><input id="signup-email" type="email" autocomplete="email" required>
+                    <label for="create-password">Create password (12 characters minimum)</label><input id="create-password" type="password" autocomplete="new-password" minlength="12" required>
+                    <label for="confirm-password">Confirm password</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required>
+                    <button class="btn" type="submit">Create staging account</button>
                   </form>`;
-                area.querySelector('form').addEventListener('submit', event => {
+                area.querySelector('form').addEventListener('submit', async event => {
                     event.preventDefault();
-                    const a = area.querySelector('#create-password').value;
-                    const b = area.querySelector('#confirm-password').value;
-                    if (a !== b) { message.textContent = 'The passwords do not match. Please try again.'; message.style.color = '#a12626'; return; }
-                    message.style.color = '#806333';
-                    message.textContent = 'Preview only: account creation is not connected. No details or password were saved and no verification email was sent.';
-                    const verify = document.createElement('button');
-                    verify.type = 'button'; verify.className = 'btn outline'; verify.textContent = 'Preview email verification';
-                    verify.onclick = () => {
-                        show('Verify your email', 'In the finished service, we will send a verification link to the email address you provide. This preview does not send email or verify an account.');
-                        const back = document.createElement('button'); back.className = 'btn'; back.textContent = 'Back to account preview'; back.onclick = showAccountPreview; section.appendChild(back);
-                    };
-                    card.appendChild(verify);
+                    const firstName = area.querySelector('#first-name').value.trim();
+                    const lastName = area.querySelector('#last-name').value.trim();
+                    const email = area.querySelector('#signup-email').value.trim();
+                    const password = area.querySelector('#create-password').value;
+                    const confirm = area.querySelector('#confirm-password').value;
+                    if (password !== confirm) { setMessage('The passwords do not match. Please try again.', true); return; }
+                    if (password.length < 12) { setMessage('Please use a password with at least 12 characters.', true); return; }
+                    const submit = area.querySelector('button[type="submit"]');
+                    submit.disabled = true; submit.textContent = 'Creating accountâ¦';
+                    const { data, error } = await supabaseClient.auth.signUp({
+                        email,
+                        password,
+                        options: {
+                            emailRedirectTo: redirectTo,
+                            data: { first_name: firstName, last_name: lastName, full_name: `${firstName} ${lastName}` }
+                        }
+                    });
+                    submit.disabled = false; submit.textContent = 'Create staging account';
+                    if (error) { setMessage(error.message, true); return; }
+                    area.innerHTML = `<h3>Check your email</h3><p>Supabase has processed the staging sign-up request for <strong></strong>. Open the confirmation email and follow its link to verify the address.</p><p class="note">This is a real account in the separate staging project, not production. No memorial device has been claimed.</p><button type="button" class="btn outline" id="back-signin">Return to sign in</button>`;
+                    area.querySelector('strong').textContent = email;
+                    area.querySelector('#back-signin').onclick = () => render('signin');
+                    setMessage('Registration request submitted. Check the inbox and spam folder for the confirmation email.');
                 });
             } else if (mode === 'signin') {
-                area.innerHTML = `<form id="demo-signin-form">
-                    <label for="signin-email">Email address</label><input id="signin-email" type="email" autocomplete="off" placeholder="sample@example.com" required>
-                    <label for="signin-password">Password</label><input id="signin-password" type="password" autocomplete="new-password" placeholder="Preview only â do not use a real password" required>
-                    <button class="btn" type="submit">Preview sign in</button>
+                area.innerHTML = `<form id="real-signin-form">
+                    <label for="signin-email">Email address</label><input id="signin-email" type="email" autocomplete="email" required>
+                    <label for="signin-password">Password</label><input id="signin-password" type="password" autocomplete="current-password" required>
+                    <button class="btn" type="submit">Sign in to staging</button>
                     <button class="btn outline" type="button" id="forgot-password">Forgot password?</button>
                   </form>`;
-                area.querySelector('form').addEventListener('submit', event => {
+                area.querySelector('form').addEventListener('submit', async event => {
                     event.preventDefault();
-                    message.style.color = '#806333';
-                    message.textContent = 'Preview only: sign-in is not connected. No credentials were sent or saved.';
+                    const email = area.querySelector('#signin-email').value.trim();
+                    const password = area.querySelector('#signin-password').value;
+                    const submit = area.querySelector('button[type="submit"]');
+                    submit.disabled = true; submit.textContent = 'Signing inâ¦';
+                    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                    submit.disabled = false; submit.textContent = 'Sign in to staging';
+                    if (error) { setMessage(error.message, true); return; }
+                    setMessage('Signed in successfully to the staging authentication project. The Family Dashboard and device claiming are not connected yet.');
+                    const signOut = document.createElement('button');
+                    signOut.type = 'button'; signOut.className = 'btn outline'; signOut.textContent = 'Sign out of staging';
+                    signOut.onclick = async () => { await supabaseClient.auth.signOut(); setMessage('Signed out of the staging account.'); signOut.remove(); };
+                    area.appendChild(signOut);
                 });
                 area.querySelector('#forgot-password').addEventListener('click', () => {
-                    area.innerHTML = `<label for="reset-email">Account email address</label><input id="reset-email" type="email" autocomplete="off" placeholder="sample@example.com"><button type="button" class="btn" id="reset-preview">Preview password reset</button>`;
-                    area.querySelector('#reset-preview').onclick = () => { message.textContent = 'Preview only: no password-reset email was sent.'; };
+                    area.innerHTML = `<form id="reset-form"><label for="reset-email">Account email address</label><input id="reset-email" type="email" autocomplete="email" required><button type="submit" class="btn">Send password reset email</button></form>`;
+                    area.querySelector('form').addEventListener('submit', async event => {
+                        event.preventDefault();
+                        const email = area.querySelector('#reset-email').value.trim();
+                        const button = area.querySelector('button'); button.disabled = true; button.textContent = 'Sendingâ¦';
+                        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+                        button.disabled = false; button.textContent = 'Send password reset email';
+                        if (error) setMessage(error.message, true);
+                        else setMessage('If an account exists for that address, Supabase will send a password recovery email. Check your inbox and spam folder.');
+                    });
                 });
             }
         }
