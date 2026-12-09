@@ -1,0 +1,10 @@
+{
+  "name": "Beyond the Dates Staging",
+  "short_name": "Beyond the Dates",
+  "id": "./",
+  "start_url": "./?account=dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#171b20",
+  "theme_color": "#171b20"
+}
