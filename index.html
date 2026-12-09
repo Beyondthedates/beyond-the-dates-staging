@@ -57,15 +57,48 @@
                 section.appendChild(card);
                 card.querySelector('#preview-next').onclick = function () {
                     const input = card.querySelector('#preview-code');
+                    const message = card.querySelector('#preview-message');
                     if (input.value.trim() !== 'DEMO-ONLY') {
-                        card.querySelector('#preview-message').textContent = 'Use the sample code DEMO-ONLY to continue.';
+                        message.textContent = 'That code was not recognized. Check the code on your activation card and try again. For this preview, use DEMO-ONLY.';
+                        message.style.color = '#a12626';
+                        message.style.fontWeight = 'bold';
+                        input.setAttribute('aria-invalid', 'true');
                         input.focus();
                         return;
                     }
+                    input.removeAttribute('aria-invalid');
                     input.value = '';
                     show('Your Family Account', 'The next step will be creating or signing in to a verified account. Account registration and device claiming are not enabled in this preview.');
+                    const continueButton = document.createElement('button');
+                    continueButton.className = 'btn';
+                    continueButton.textContent = 'Preview Terms & Agreements';
+                    continueButton.onclick = function () {
+                        show('Your Trust. Our Commitment.', 'Please review each item. This is a demonstration only; the final legal documents and consent records are not connected yet.');
+                        const terms = document.createElement('div');
+                        terms.className = 'activation-card';
+                        terms.innerHTML = `<h2>Review and acknowledge</h2>
+                            <p class="note">These sample acknowledgments demonstrate the required activation step. Final documents will be supplied and reviewed before launch.</p>
+                            <label><input type="checkbox" class="agreement-check"> I have read and agree to the Terms of Service.</label>
+                            <label><input type="checkbox" class="agreement-check"> I have read and acknowledge the Privacy Policy.</label>
+                            <label><input type="checkbox" class="agreement-check"> I have read and agree to the Data Preservation Policy.</label>
+                            <label><input type="checkbox" class="agreement-check"> I have read and agree to the Limitation of Liability.</label>
+                            <label><input type="checkbox" class="agreement-check"> I understand I should keep independent copies of important photos, videos and memories.</label>
+                            <button type="button" class="btn" id="preview-accept" disabled>Accept & Continue</button>
+                            <p class="note" id="agreement-message" role="status">Check all five boxes to enable the demonstration button.</p>`;
+                        section.appendChild(terms);
+                        const checks = [...terms.querySelectorAll('.agreement-check')];
+                        const accept = terms.querySelector('#preview-accept');
+                        checks.forEach(check => check.addEventListener('change', () => {
+                            accept.disabled = !checks.every(item => item.checked);
+                        }));
+                        accept.onclick = () => {
+                            terms.querySelector('#agreement-message').textContent = 'Demonstration complete. No agreement has been stored and no device has been claimed.';
+                            accept.disabled = true;
+                        };
+                    };
+                    section.appendChild(continueButton);
                     const back = document.createElement('button');
-                    back.className = 'btn';
+                    back.className = 'btn outline';
                     back.textContent = 'Start over';
                     back.onclick = () => window.location.reload();
                     section.appendChild(back);
