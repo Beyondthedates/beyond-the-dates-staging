@@ -10,7 +10,11 @@
         window.location.search
     ).get('device');
 
-    if (!device) return;
+    const hashParams = new URLSearchParams(window.location.hash.slice(1));
+    const queryParams = new URLSearchParams(window.location.search);
+    const authError = hashParams.get('error') || queryParams.get('error');
+    const isAuthReturn = hashParams.has('access_token') || queryParams.has('code') || !!authError;
+    if (!device && !isAuthReturn) return;
 
     const main = document.querySelector('main');
     const section = document.createElement('section');
@@ -32,10 +36,83 @@
     const SUPABASE_URL = 'https://onamwjlwahkppkdjfxtt.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Bc1jsQZQTDa4H4x1ilw0WQ_rJ67YrCv';
     const supabaseClient = window.supabase && SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')
-        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { flowType: 'implicit', detectSessionInUrl: true } })
         : null;
 
-    function showAccountPreview() {
+    function showPasswordRecovery() {
+        show('Reset Your Password', 'Choose a new password for your staging account.');
+        const card = document.createElement('div');
+        card.className = 'activation-card';
+        card.innerHTML = `<form><label for="new-password">New password (12 characters minimum)</label><input id="new-password" type="password" autocomplete="new-password" minlength="12" required><label for="repeat-password">Confirm new password</label><input id="repeat-password" type="password" autocomplete="new-password" minlength="12" required><button class="btn" type="submit">Reset Password</button></form><p role="status" aria-live="polite"></p>`;
+        section.appendChild(card);
+        const form = card.querySelector('form');
+        const message = card.querySelector('[role="status"]');
+        const button = form.querySelector('button');
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const password = form.querySelector('#new-password').value;
+            if (password.length < 12 || password !== form.querySelector('#repeat-password').value) {
+                message.textContent = 'Use at least 12 characters and make sure both passwords match.';
+                return;
+            }
+            button.disabled = true;
+            try {
+                const { error } = await supabaseClient.auth.updateUser({ password });
+                if (error) throw error;
+                form.reset();
+                form.remove();
+                message.textContent = 'Password updated successfully.';
+                const { error: logoutError } = await supabaseClient.auth.signOut();
+                if (logoutError) {
+                    message.textContent += ' Automatic sign-out failed. Close this browser session before continuing.';
+                    return;
+                }
+                const next = document.createElement('button');
+                next.className = 'btn'; next.textContent = 'Return to Sign In';
+                next.onclick = () => showAccountPreview('signin');
+                card.appendChild(next);
+            } catch (error) {
+                message.textContent = error.message || 'Unable to reset password. Request a fresh reset link.';
+                button.disabled = false;
+            }
+        });
+    }
+
+    if (supabaseClient) {
+        supabaseClient.auth.onAuthStateChange((event, session) => {
+            if (event === 'PASSWORD_RECOVERY' && session) showPasswordRecovery();
+        });
+    }
+    if (authError) {
+        show('Link unavailable', 'This link may be expired or already used. Request a new link.');
+        const back = document.createElement('button');
+        back.className = 'btn'; back.textContent = 'Return to account access';
+        back.onclick = () => window.location.replace(window.location.pathname + '?device=demo');
+        section.appendChild(back);
+        return;
+    }
+    if (isAuthReturn) {
+        show('Checking your account link', 'Connecting securely to staging authentication.');
+        if (!supabaseClient) { show('Connection unavailable', 'Please try again later.'); return; }
+        if (hashParams.get('type') !== 'recovery') {
+            // Confirmation links return to account access, not device activation.
+            await supabaseClient.auth.getSession();
+            showAccountPreview('signin');
+        } else {
+            // Only a genuine recovery event can open the password form.
+            await supabaseClient.auth.getSession();
+            if (!section.querySelector('#new-password')) {
+                show('Recovery link unavailable', 'Request a new password reset email and use the latest link.');
+                const back = document.createElement('button');
+                back.className = 'btn'; back.textContent = 'Return to account access';
+                back.onclick = () => showAccountPreview('signin');
+                section.appendChild(back);
+            }
+        }
+        return;
+    }
+
+    function showAccountPreview(initialMode = 'create') {
         show('Your Family Account', 'Create a staging test account or sign in. This connects only to the separate Beyond the Dates Staging project.');
         const card = document.createElement('div');
         card.className = 'activation-card';
@@ -50,7 +127,7 @@
         section.appendChild(card);
         const area = card.querySelector('#account-form-area');
         const message = card.querySelector('#account-message');
-        const redirectTo = window.location.origin + window.location.pathname + '?device=demo';
+        const redirectTo = window.location.origin + window.location.pathname;
 
         function setMessage(text, isError=false) {
             message.textContent = text;
@@ -135,7 +212,7 @@
         }
         card.querySelector('#create-tab').onclick = () => render('create');
         card.querySelector('#signin-tab').onclick = () => render('signin');
-        render('create');
+        render(initialMode);
     }
 
     try {
