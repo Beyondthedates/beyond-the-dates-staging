@@ -27,6 +27,70 @@
 
     show('Beyond the Dates', 'Connecting your memorial...');
 
+    function showAccountPreview() {
+        show('Your Family Account', 'Create a new account or sign in to an existing account. This staging preview does not create accounts, send email, or save information. Use fictional details only.');
+        const card = document.createElement('div');
+        card.className = 'activation-card';
+        card.innerHTML = `<h2>Family account access</h2>
+            <p class="note">Preview only â do not enter a real password or personal information.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+              <button type="button" class="btn" id="create-tab">Create account</button>
+              <button type="button" class="btn outline" id="signin-tab">Sign in</button>
+            </div>
+            <div id="account-form-area"></div>
+            <p class="note" id="account-message" role="status"></p>`;
+        section.appendChild(card);
+        const area = card.querySelector('#account-form-area');
+        const message = card.querySelector('#account-message');
+        function render(mode) {
+            message.textContent = '';
+            if (mode === 'create') {
+                area.innerHTML = `<form id="demo-account-form">
+                    <label for="first-name">First name</label><input id="first-name" autocomplete="off" placeholder="Sample first name" required>
+                    <label for="last-name">Last name</label><input id="last-name" autocomplete="off" placeholder="Sample last name" required>
+                    <label for="create-email">Email address</label><input id="create-email" type="email" autocomplete="off" placeholder="sample@example.com" required>
+                    <label for="create-password">Create password</label><input id="create-password" type="password" autocomplete="new-password" placeholder="Preview only â do not use a real password" required>
+                    <label for="confirm-password">Confirm password</label><input id="confirm-password" type="password" autocomplete="new-password" placeholder="Re-enter demo password" required>
+                    <button class="btn" type="submit">Preview account creation</button>
+                  </form>`;
+                area.querySelector('form').addEventListener('submit', event => {
+                    event.preventDefault();
+                    const a = area.querySelector('#create-password').value;
+                    const b = area.querySelector('#confirm-password').value;
+                    if (a !== b) { message.textContent = 'The passwords do not match. Please try again.'; message.style.color = '#a12626'; return; }
+                    message.style.color = '#806333';
+                    message.textContent = 'Preview only: account creation is not connected. No details or password were saved and no verification email was sent.';
+                    const verify = document.createElement('button');
+                    verify.type = 'button'; verify.className = 'btn outline'; verify.textContent = 'Preview email verification';
+                    verify.onclick = () => {
+                        show('Verify your email', 'In the finished service, we will send a verification link to the email address you provide. This preview does not send email or verify an account.');
+                        const back = document.createElement('button'); back.className = 'btn'; back.textContent = 'Back to account preview'; back.onclick = showAccountPreview; section.appendChild(back);
+                    };
+                    card.appendChild(verify);
+                });
+            } else if (mode === 'signin') {
+                area.innerHTML = `<form id="demo-signin-form">
+                    <label for="signin-email">Email address</label><input id="signin-email" type="email" autocomplete="off" placeholder="sample@example.com" required>
+                    <label for="signin-password">Password</label><input id="signin-password" type="password" autocomplete="new-password" placeholder="Preview only â do not use a real password" required>
+                    <button class="btn" type="submit">Preview sign in</button>
+                    <button class="btn outline" type="button" id="forgot-password">Forgot password?</button>
+                  </form>`;
+                area.querySelector('form').addEventListener('submit', event => {
+                    event.preventDefault();
+                    message.style.color = '#806333';
+                    message.textContent = 'Preview only: sign-in is not connected. No credentials were sent or saved.';
+                });
+                area.querySelector('#forgot-password').addEventListener('click', () => {
+                    area.innerHTML = `<label for="reset-email">Account email address</label><input id="reset-email" type="email" autocomplete="off" placeholder="sample@example.com"><button type="button" class="btn" id="reset-preview">Preview password reset</button>`;
+                    area.querySelector('#reset-preview').onclick = () => { message.textContent = 'Preview only: no password-reset email was sent.'; };
+                });
+            }
+        }
+        card.querySelector('#create-tab').onclick = () => render('create');
+        card.querySelector('#signin-tab').onclick = () => render('signin');
+        render('create');
+    }
+
     try {
         const result = device === 'demo' ? {portal_status:'activation_required'} : null;
 
@@ -94,6 +158,12 @@
                         accept.onclick = () => {
                             terms.querySelector('#agreement-message').textContent = 'Demonstration complete. No agreement has been stored and no device has been claimed.';
                             accept.disabled = true;
+                            const next = document.createElement('button');
+                            next.type = 'button';
+                            next.className = 'btn';
+                            next.textContent = 'Continue to Family Account';
+                            next.onclick = showAccountPreview;
+                            terms.appendChild(next);
                         };
                     };
                     section.appendChild(continueButton);
