@@ -24,7 +24,13 @@ self.addEventListener('push', event => {
   } else if (payload.eventType === 0) {
     body = 'Someone lit a candle in remembrance.';
   } else if (payload.eventType === 2) {
-    body = 'Someone shared a new memory.';
+    body = 'There is new memory activity.';
+  } else if (payload.eventType === 3) {
+    body = 'You have a family invitation.';
+  } else if (payload.eventType === 4) {
+    body = 'A birthday you chose to remember is today.';
+  } else if (payload.eventType === 5) {
+    body = 'A remembrance date you chose to honor is today.';
   }
 
   const options = { body };
