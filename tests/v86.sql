@@ -1,0 +1,72 @@
+begin;
+select set_config('request.jwt.claim.sub',(select user_id::text from btd_commerce_test.staff limit 1),true);
+set local role authenticated;
+do $$ declare s jsonb; k int; unit jsonb; z jsonb; claim jsonb; ref uuid; cas uuid:=gen_random_uuid(); ns text; ar jsonb; before_inv jsonb; sku text; serial text; url text; rid uuid:=gen_random_uuid(); p jsonb; x jsonb; oid uuid; ord jsonb; serials jsonb; denied bool:=false; check_value jsonb; decline_id uuid; begin
+ s:=public.btd83_readiness('snapshot');if s->>'mode'<>'simulation_only' or s->>'live_payments_enabled'<>'false' or s->>'sandbox_payments_enabled'<>'false' or s->'provider'<>'null'::jsonb or exists(select 1 from jsonb_each(s->'checks') where value<>'true'::jsonb) then raise exception 'readiness gate fail';end if;
+ s:=public.btd74_console('snapshot'); sku:='dove';
+ for k in 1..3 loop
+ before_inv:=public.btd74_console('snapshot')->'inventory';
+ perform public.btd74_console('add_inventory',jsonb_build_object('sku',sku,'qty',1));
+ select v->>'serial' into serial from jsonb_array_elements(public.btd74_console('snapshot')->'inventory') v where not exists(select 1 from jsonb_array_elements(before_inv) b where b->>'serial'=v->>'serial') limit 1;
+ if serial is null then raise exception 'new stock unavailable';end if;
+ url:='https://beyondthedates.github.io/beyond-the-dates-staging/operations-qr-test.html?s='||substr(serial,10);
+ x:=public.btd74_console('qa_precheck',jsonb_build_object('serial',serial,'label_serial',serial,'qr_url','bad','nfc_url',url,'inspected',true));if x->>'qa_state'<>'quarantined' then raise exception 'QR mismatch not quarantined';end if;
+ perform public.btd74_console('qa_reset',jsonb_build_object('serial',serial));
+ perform public.btd74_console('qa_precheck',jsonb_build_object('serial',serial,'label_serial',serial,'qr_url',url,'nfc_url',url,'inspected',true));
+ x:=public.btd74_console('qa_final',jsonb_build_object('serial',serial,'label_serial',serial,'qr_url',url,'nfc_url',url,'inspected',true));if x->>'qa_state'<>'ready' then raise exception 'QA not ready';end if;
+ end loop;
+ p:=jsonb_build_object('shared',true,'request_id',rid,'channel','online','outcome','approved','acknowledged',true,'customer_profile','jordan','lines',jsonb_build_array(jsonb_build_object('sku',sku,'plan','1GB','qty',2)));
+ x:=public.btd74_console('create_order',p);oid:=(x->>'order_id')::uuid;if (x->>'actual_charge_cents')::int<>0 then raise exception 'nonzero payment';end if;
+ x:=public.btd74_console('create_order',p);if x->>'duplicate'<>'true' then raise exception 'legacy retry failure';end if;
+
+ if (public.btd83_readiness('quote_preview',jsonb_build_object('order_id',oid))->>'server_subtotal_cents')::int is distinct from 25000 then raise exception 'shared price';end if;
+ if (public.btd83_readiness('quote_preview',jsonb_build_object('order_id',oid))->>'annual_cents')::int is distinct from 1500 then raise exception 'shared renewal';end if;
+ begin
+  perform public.btd74_console('create_order',p||jsonb_build_object('request_id',gen_random_uuid(),'lines',(p->'lines')||'[{"sku":"coin","qty":1,"plan":"500MB"}]'::jsonb));
+  raise exception 'mixed storage accepted' using errcode='XX000';
+ exception when raise_exception then null;end;
+ perform public.btd74_console('assign',jsonb_build_object('order_id',oid));
+ select v into ord from jsonb_array_elements(public.btd74_console('snapshot')->'orders') v where v->>'id'=oid::text;
+ if ord->>'status'<>'assigned' or ord->>'owner_notified_at' is null then raise exception 'assignment or notification missing';end if;
+ select jsonb_agg(v->>'serial') into serials from jsonb_array_elements(ord->'assigned_units') v;
+ denied:=false;begin perform public.btd74_console('pack',jsonb_build_object('order_id',oid,'serials',jsonb_build_array('wrong'),'inspected',true));exception when others then denied:=true;end;if not denied then raise exception 'wrong packing accepted';end if;
+ perform public.btd74_console('pack',jsonb_build_object('order_id',oid,'serials',serials,'inspected',true));
+ perform public.btd74_console('ship',jsonb_build_object('order_id',oid,'carrier','usps','tracking_reference','TEST-1234'));
+ perform public.btd74_console('deliver',jsonb_build_object('order_id',oid,'confirmed',true));
+ perform public.btd74_console('preview_renewal',jsonb_build_object('order_id',oid));perform public.btd74_console('mark_owner_read',jsonb_build_object('order_id',oid));
+ select v into ord from jsonb_array_elements(public.btd74_console('snapshot')->'orders') v where v->>'id'=oid::text;if ord->>'status'<>'delivered' or ord->>'owner_read_at' is null then raise exception 'delivery/read failed';end if;
+
+ if jsonb_array_length(ord->'assigned_units')<>2 then raise exception 'unit count';end if;
+ for unit in select value from jsonb_array_elements(ord->'assigned_units') loop
+  claim:=jsonb_build_object('order_id',oid,'serial',unit->>'serial','reference',unit->>'reference','confirmed',true);
+  z:=public.btd74_console('claim_preview',claim);
+  if z->>'mock_memorial' is null or (ref is not null and ref<>(z->>'mock_memorial')::uuid) then raise exception 'link mismatch';end if;
+  ref:=(z->>'mock_memorial')::uuid;
+  begin perform public.btd74_console('claim_preview',claim);raise exception 'claim repeated' using errcode='XX000';exception when raise_exception then null;end;
+ end loop;
+ select v into ar from jsonb_array_elements(public.btd81_preservation('snapshot')->'accounts') v where v->>'order_id'=oid::text;
+ if ar->>'renewal_id' is distinct from ref::text or jsonb_array_length(ar->'linked_serials')<>2 then raise exception 'shared schedule';end if;
+ select v->'units'->0 into unit from jsonb_array_elements(public.btd80_support('snapshot')->'orders') v where v->>'id'=oid::text;
+ perform public.btd80_support('open_case',jsonb_build_object('id',cas,'order_id',oid,'inventory_id',unit->>'id','category','replacement','acknowledged',true,'issue','Training'));
+ p:=jsonb_build_object('case_id',cas,'acknowledged',true,'resolution','Rehearsal');
+ perform public.btd80_support('transition',p||jsonb_build_object('id',gen_random_uuid(),'state','in_review'));
+ perform public.btd80_support('transition',p||jsonb_build_object('id',gen_random_uuid(),'state','approved'));
+ begin perform public.btd80_support('transition',p||jsonb_build_object('id',gen_random_uuid(),'state','resolved','tracking_reference','TEST-1234','delivered',true));raise exception 'skipped shipment' using errcode='XX000';exception when raise_exception then null;end;
+ perform public.btd80_support('allocate',p);
+ if public.btd80_support('allocate',p)->>'duplicate' is distinct from 'true' then raise exception 'duplicate allocation';end if;
+ select v->'fulfillment'->>'serial' into ns from jsonb_array_elements(public.btd80_support('snapshot')->'cases') v where v->>'id'=cas::text;
+ if ns is null or serials ? ns then raise exception 'stock unavailable';end if;
+ begin perform public.btd74_console('qa_reset',jsonb_build_object('serial',ns));raise exception 'released reserved stock' using errcode='XX000';exception when raise_exception then null;end;
+ begin perform public.btd80_support('pack_replacement',p||jsonb_build_object('serial','wrong'));raise exception 'bad packing' using errcode='XX000';exception when raise_exception then null;end;
+ perform public.btd80_support('pack_replacement',p||jsonb_build_object('serial',ns));
+ begin perform public.btd80_support('ship_replacement',p||jsonb_build_object('tracking','INVALID','carrier','ups'));raise exception 'tracking' using errcode='XX000';exception when raise_exception then null;end;
+ perform public.btd80_support('ship_replacement',p||jsonb_build_object('tracking','TEST-'||upper(substr(cas::text,1,8)),'carrier','ups'));
+ perform public.btd80_support('transition',p||jsonb_build_object('id',gen_random_uuid(),'state','resolved','tracking_reference','TEST-'||upper(substr(cas::text,1,8)),'delivered',true));
+ perform public.btd81_preservation('renew',jsonb_build_object('id',gen_random_uuid(),'renewal_id',ref,'expected_due_on',ar->>'due_on','acknowledged',true));
+ select jsonb_agg(v) into s from jsonb_array_elements(public.btd81_preservation('snapshot')->'accounts') v where v->>'order_id'=oid::text;
+ if jsonb_array_length(s) is distinct from 1 or (s->0->'replacement_serials'->>0) is distinct from ns or (s->0->>'due_on')::date is distinct from ((ar->>'due_on')::date+interval '1 year')::date then raise exception 'renewal continuity';end if;
+ if not (public.btd82_security('backup') ?& array['rehearsal_links','replacement_fulfillments']) then raise exception 'backup';end if;
+end $$;
+reset role;
+select 'V86 two doves, one upgrade, one annual schedule, delivery, mock claim and duplicate denial, replacement allocation, packing, tracking, delivery, renewal, backup' passed;
+rollback;

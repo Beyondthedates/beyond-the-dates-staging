@@ -1,0 +1,26 @@
+begin;
+select set_config('request.jwt.claim.sub',(select user_id::text from btd_commerce_test.staff limit 1),true);
+set local role authenticated;
+do $$ declare s jsonb; o jsonb; oid uuid; inv uuid; r uuid:=gen_random_uuid(); p jsonb; x jsonb; denied bool:=false; begin
+ s:=public.btd80_support('snapshot');if s->>'mode'<>'simulation_only' then raise exception 'wrong mode';end if;
+ select value into o from jsonb_array_elements(s->'orders') where value->>'status'='delivered' and jsonb_array_length(value->'units')>0 limit 1;
+ if o is null then raise exception 'delivered fixture unavailable';end if;
+ oid:=(o->>'id')::uuid;inv:=(o->'units'->0->>'id')::uuid;
+ p:=jsonb_build_object('id',r,'order_id',oid,'inventory_id',inv,'category','replacement','issue','TEST damage report','acknowledged',true);
+ x:=public.btd80_support('open_case',p);if x->>'duplicate'<>'false' then raise exception 'create failure';end if;
+ x:=public.btd80_support('open_case',p);if x->>'duplicate'<>'true' then raise exception 'duplicate failure';end if;
+ begin perform public.btd80_support('open_case',p||jsonb_build_object('id',gen_random_uuid(),'inventory_id',gen_random_uuid()));exception when others then denied:=true;end;if not denied then raise exception 'unrelated unit accepted';end if;
+ denied:=false;begin perform public.btd80_support('transition',jsonb_build_object('id',gen_random_uuid(),'case_id',r,'state','approved','resolution','TEST review','acknowledged',true));exception when others then denied:=true;end;if not denied then raise exception 'approval bypass';end if;
+ perform public.btd80_support('transition',jsonb_build_object('id',gen_random_uuid(),'case_id',r,'state','in_review','resolution','TEST review','acknowledged',true));
+ perform public.btd80_support('transition',jsonb_build_object('id',gen_random_uuid(),'case_id',r,'state','approved','resolution','TEST manual warranty approval','acknowledged',true));
+ denied:=false;begin perform public.btd80_support('transition',jsonb_build_object('id',gen_random_uuid(),'case_id',r,'state','resolved','resolution','TEST completion','tracking_reference','REAL-123','acknowledged',true));exception when others then denied:=true;end;if not denied then raise exception 'real tracking accepted';end if;
+ begin perform public.btd80_support('transition',jsonb_build_object('id',gen_random_uuid(),'case_id',r,'state','resolved','resolution','TEST completion','tracking_reference','TEST-1234','acknowledged',true));
+ raise exception 'unshipped replacement closed' using errcode='XX000';exception when raise_exception then null;end;
+ if not exists(select 1 from jsonb_array_elements(public.btd80_support('snapshot')->'cases') c where c->>'id'=r::text and c->>'state'='approved' and jsonb_array_length(c->'history')=3) then raise exception 'case history absent';end if;
+ perform public.btd79_finance('snapshot');perform public.btd74_console('snapshot');
+end $$;
+reset role;select set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);set local role authenticated;
+do $$ begin begin perform public.btd80_support('snapshot');raise exception 'nonstaff allowed';exception when insufficient_privilege then null;end;end $$;
+reset role;
+select 'V80 case creation, retry, order/unit binding, workflow, tracking denial, history, V79/V78 snapshots, nonstaff denial' passed,not has_function_privilege('anon','public.btd80_support(text,jsonb)','EXECUTE') anonymous_denied,not has_table_privilege('authenticated','btd_commerce_test.support_cases','SELECT') direct_denied;
+rollback;
