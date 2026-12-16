@@ -1,0 +1,147 @@
+(async()=>{
+const frame=document.getElementById('test'), results=[],errors=[],reports=[];
+let win,doc,current;
+const pause=(n=30)=>new Promise(ok=>setTimeout(ok,n));
+async function wait(fn){for(let i=0;i<50;i++){if(fn())return;await pause(30)}throw Error('timeout '+String(fn).slice(0,70))}
+const el=s=>doc.querySelector(s),all=s=>[...doc.querySelectorAll(s)];
+const text=(s='body')=>el(s)?.innerText||'';
+const button=t=>all('button,a,summary').find(b=>b.textContent.trim()===t&&!b.disabled);
+const set=(s,x)=>{const n=el(s);n.value=x;n.dispatchEvent(new win.Event('change',{bubbles:true}))};
+const check=(b,n)=>{if(!b)throw Error(n);results.push([current,n])};
+function width(n){const dx=doc.documentElement.scrollWidth-win.innerWidth;check(dx<=1,n+' overflow '+dx)}
+const click=async n=>{if(!n)throw Error('Control missing');n.click();await pause()};
+async function go(p,role='out',portal='memorial_available'){
+ current=p+' '+role;
+ const start=performance.now();const loaded=new Promise(ok=>frame.onload=ok);
+ frame.src='/site/'+p+(p.includes('?')?'&':'?')+'fixture='+role+'&portal='+portal;
+ await loaded;win=frame.contentWindow;doc=frame.contentDocument;await pause();
+ reports.push([current,Math.round(performance.now()-start),text().slice(-75)]);
+ width(current);
+}
+async function run(n,cb){try{await cb()}catch(e){errors.push([current,n,String(e),text().slice(-145)])}}
+const device='11111111-1111-4111-a111-111111111111';
+async function tabs(p,selector,n){
+ await go(p,'in');
+ const names=all(selector).map(b=>b.textContent);
+ check(names.length===n,'tabs '+names);
+ for(const [i,name] of names.entries()){
+  await run(name,async()=>{
+   await click(all(selector)[i]);width(name);
+   const target=el('#dash-content,#body,#content')||el('main');
+   reports.push([name,target?.innerText.slice(-105)]);
+   check(target?.innerText.trim().length>4,name+' visible');
+   if(name==='My Memorials'){
+    const backup=all('button').find(b=>/backup/i.test(b.innerText));
+    await click(backup);await click(button('Prepare memorial backup'));await click(button('Prepare part 1'));
+    await wait(()=>el('.v71-download-output a'));
+    const file=await win.fetch(el('.v71-download-output a').href);
+    const post=await fetch('/archive',{method:'POST',body:await file.blob()});check(post.ok,'archive recovered');
+   }
+   if(name==='Life Story'){
+    const old=text('#life-reading');await click(el('#life-edit'));set('#life-text','Unsaved edit');await click(el('#life-cancel'));check(text('#life-reading')===old,'cancel restores story');
+    await click(el('#life-edit'));set('#life-text','Saved fixture');win.rejectOnce=true;await click(el('#life-bio button'));check(el('#life-text').value==='Saved fixture'&&!el('#life-text').disabled,'offline input');
+    await click(el('#life-bio button'));check(text('#life-reading')==='Saved fixture','story retry');
+   }
+   if(name==='Orders'&&p==='business-operations.html'){
+    const input=el('[id^="claim-"]');set('#'+input.id,'wrong');await click(button('Link test keepsake'));check(text('#message').includes('Check the training'),'claim reference denial');
+    set('#'+input.id,'MOCK-NOT-A-CODE-'+device);await click(button('Link test keepsake'));check(win.requests.at(-2)[1]==='claim_preview','claim rehearsal');
+    check(el('#message').getBoundingClientRect().top>=-2&&el('#message').getBoundingClientRect().top<win.innerHeight,'status scroll');
+   }
+   if(name==='QR & NFC'){
+    const c=el('canvas');check(c&&c.width>120,'QR canvas');
+    await fetch('/qr',{method:'POST',body:await new Promise(ok=>c.toBlob(ok))});
+   }
+   if(name==='Customers & support'){
+    const f=all('form').find(x=>x.innerText.includes('Reserve QA-ready stock'));
+    await click(f.querySelector('input[type=checkbox]'));await click(button('Reserve QA-ready stock'));
+    check(win.requests.at(-2)[1]==='allocate','allocate call');
+    const submitStep=async(label,values)=>{
+     const b=button(label),form=b.closest('form');
+     for(const [key,v] of Object.entries(values)){const n=form.querySelector(key);n.value=v}
+     await click(form.querySelector('input[type=checkbox]'));await click(b);
+    };
+    await submitStep('Verify replacement package',{'input[type=text]':'TEST-INV-'+device});
+    check(win.requests.at(-2)[1]==='pack_replacement','pack replacement');
+    await submitStep('Record mock replacement shipment',{'input[type=text]':'TEST-1234'});
+    check(win.requests.at(-2)[1]==='ship_replacement','ship replacement');
+    await submitStep('Confirm mock delivery and close case',{'textarea':'Fictional delivery'});
+    check(win.lastPayload.delivered===true&&win.lastPayload.tracking_reference==='TEST-1234','replacement continuity');
+
+   }
+  });
+ }
+}
+for(const size of [375,390,820,1440]){
+ frame.width=size;frame.height=size<800?844:1000;
+ await run('home',async()=>{
+  await go('');check(all('a[href^="#"]').every(a=>doc.getElementById(a.hash.slice(1))),'sample anchors');
+  check(all('img').every(x=>x.naturalWidth>0),'image rendering');
+ });
+ await run('family documents',async()=>{
+  await go('?account=policies');check(all('details').length===5,'draft count');
+  for(const d of all('summary')){d.click();width('policies open');d.click()}
+  await go('family-guide.html');for(const d of all('summary')){d.click();width('faq')}
+ });
+ await run('account',async()=>{
+  await go('?account=signin');await click(el('#create-tab'));check(el('#signup-email'),'create form');
+  await go('?account=recover');check(el('input[type=email]'),'recovery');
+  await go('?account=signin','missing');check(text().includes('could not load'),'missing SDK');
+ });
+ await run('device',async()=>{
+  await go('?device='+device,'out','private');check(text().includes('private or unavailable'),'private route');
+  await go('?device='+device,'in','activation_required');await click(button('Get Started'));
+  check(all('.agreement-check').length===5&&el('form button[type=submit]').disabled,'agreements');
+  await go('operations-qr-test.html?s='+device);check(text().includes('TEST-INV-'+device),'label');
+  await go('operations-qr-test.html?s=wrong');check(text().includes('Invalid training label'),'invalid label');
+ });
+ await run('visitor',async()=>{
+  await go('?device='+device);const tiles=all('.v58-tile');check(tiles.length===4,'4 tiles');
+  for(let i of [0,2,3]){
+   await click(tiles[i]);const q='dialog[open] ';
+   if(!i){await wait(()=>el(q+'img')?.naturalWidth);
+    await click(all(q+'button').find(x=>x.textContent==='Next'));check(text(q).includes('Example 2'),'next photo');
+    width('long caption');
+   }else{
+    const media=el(q+'video,'+q+'audio');check(media?.controls,'playback controls');
+    await run('playback '+i,async()=>{media.muted=true;await Promise.race([media.play(),pause(1000)]);check(!media.paused&&media.readyState>=2,'playback '+i)});
+   }
+   await click(el(q+'button'));check(!el('dialog[open]'),'back');
+  }
+  await click(button('Back to memorial'));
+  await click(el('.v60-story-toggle'));check(text('.v60-story-toggle')==='Read Less','visitor expand');await click(el('.v60-story-toggle'));check(text('.v60-story-toggle')==='Read More','visitor collapse');
+  const light=button('Light a Candle in Remembrance');if(light)await click(light);check(text().includes('Your candle has been lit'),'candle status');
+  set('.v66-memory-form input','Guest');set('.v66-memory-form textarea','Test memory');await click(button('Share My Memory'));check(text().includes('Awaiting review'),'moderation feedback');
+ });
+ await run('checkout',async()=>{
+  await go('checkout-preview.html');set('#quantity',2);set('#plan','1GB');set('#grouping','shared');await click(el('#add'));
+  check(text('#subtotal')==='$250.00'&&text('#renewal')==='$15.00','shared totals');
+  await go('checkout-preview.html');check(text('#subtotal')==='$250.00','cart persisted');
+  set('#plan','500MB');await click(el('#add'));check(text('#cart-message').includes('same plan'),'mixed');
+  set('#grouping','separate');check(text('#subtotal')==='$260.00'&&text('#renewal')==='$30.00','separate totals');set('#grouping','shared');
+  for(const o of ['declined','cancelled','success']){
+   set('#outcome',o);await click(el('#ack'));await click(el('#place'));
+   check(text('#result').includes(o==='success'?'approved':o),'outcome '+o)
+  }
+  width('checkout history');
+  const nav=new Promise(ok=>frame.onload=ok);button('Review in staging Operations').click();await nav;win=frame.contentWindow;doc=frame.contentDocument;await pause();
+  if(el('#staff-email')&&!el('#staff-signin').hidden){set('#staff-email','test@example.invalid');set('#staff-password','fictional');await click(el('#staff-submit'))}
+  check(text('#body').includes('$250.00'),'handoff');
+  await click(el('#ack'));await click(button('Create simulated order'));
+  check(win.lastPayload.shared&&win.lastPayload.lines[0].qty===2&&!('amount' in win.lastPayload),'server payload');
+ });
+ for(const [p,s,n] of [['?account=dashboard','.dash-side nav button',10],['business-operations.html','#nav button',10],['operations-management.html','#tabs button',5],['business-admin.html','#nav button',6]]){
+  await run(p,()=>tabs(p,s,n));
+  if(p.startsWith('?')){await run('sign out',async()=>{win.signOff();await wait(()=>frame.contentWindow.location.search.includes('account=signin'));check(!frame.contentDocument.querySelector('.dash-shell'),'signout hidden')});continue}
+  await run('gate',async()=>{
+   for(const r of ['out','missing','denied']){await go(p,r);check(!el('#gate').hidden&&el('#app,#shell').hidden,'no staff content')}
+   await go(p,'in');win.denied=true;await click(el('#refresh'));check(!text().includes('TEST-INV-')&&!text().includes('Export ledger CSV'),'revoked refresh');
+   await go(p,'in');const before=win.requests.length;win.pause=true;el('#refresh').click();el('#refresh').click();
+   check(win.requests.length===before+1,'overlap');win.signOff();win.release();await pause();
+   check(el('#app,#shell').hidden&&!text().includes('Avery Example'),'late reply hidden');
+  });
+ }
+ await fetch('/results',{method:'POST',body:JSON.stringify({size,results,errors,reports,agent:navigator.userAgent})});
+ results.length=errors.length=reports.length=0;
+}
+document.title='suite finished';
+})().catch(e=>document.title='ERROR '+e)
