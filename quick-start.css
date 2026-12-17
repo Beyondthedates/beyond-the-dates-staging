@@ -1,0 +1,72 @@
+/* Family setup. All selectors are scoped to the launcher or the guide. */
+.qs-intro,.qs-box,.qs-practice{--qs-ink:#212521;--qs-gold:#f2cf86;--qs-accent:#815618;--qs-paper:#fffaf1;--qs-line:#d9c9ab;--qs-muted:#5b554a;--qs-dark:#222722;font:18px/1.5 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere}
+.qs-intro{display:flex;align-items:center;gap:18px;flex-wrap:wrap;text-align:left;background:var(--qs-dark);color:var(--qs-paper);padding:20px 24px;border-radius:15px;margin:18px 0;border:1px solid #8b6c3d}
+.qs-intro div{flex:1 1 235px}
+.qs-intro strong{display:block;font:normal 26px/1.2 Georgia,serif;color:var(--qs-gold);margin-bottom:6px}
+.qs-intro button,.qs-practice #practice-open{background:var(--qs-gold);color:#1c211c;border:0;min-height:52px;padding:12px 22px;border-radius:9px;font:bold 18px/1.35 system-ui;cursor:pointer;margin:0}
+.qs-intro button:focus-visible,.qs-practice #practice-open:focus-visible{outline:3px solid white;outline-offset:4px}
+body.qs-practice{background:#1e231f;color:var(--qs-paper);margin:0}
+.qs-practice main{max-width:38rem;margin:10vh auto;padding:28px;text-align:center}
+.qs-practice main h1{font:36px/1.13 Georgia,serif;color:var(--qs-gold)}
+.qs-practice main a{color:var(--qs-gold)}
+html:has(.qs-box[open]){overflow:hidden}
+dialog.qs-box{box-sizing:border-box;background:var(--qs-paper);color:var(--qs-ink);border:1px solid #c5a877;border-radius:18px;padding:0;margin:auto;width:min(620px,calc(100vw - 32px));max-width:none;max-height:92vh;max-height:92dvh;box-shadow:0 22px 100px #0005;overscroll-behavior:contain;text-align:left;overflow-y:auto;isolation:isolate;scroll-behavior:auto}
+.qs-box::backdrop{background:rgba(15,18,16,.82)}
+.qs-box *{box-sizing:border-box;min-width:0}
+.qs-box [hidden]{display:none!important}
+.qs-box .qs-top{background:var(--qs-dark);padding:18px 28px;color:#fff9ef;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.qs-box .qs-brand{font:15px/1.45 Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--qs-gold)}
+.qs-box .qs-type{font-size:15px;font-weight:600}
+.qs-box .qs-inside{padding:24px 30px 28px}
+.qs-box .qs-steps{display:flex;gap:6px;margin:10px 0 20px}
+.qs-box .qs-steps span{flex:1;height:5px;border-radius:6px;background:#e7ddcd}
+.qs-box .qs-steps .qs-filled{background:#977033}
+.qs-box .qs-kicker{color:#73501f;font-size:16px;font-weight:650;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.qs-box .qs-kicker span{color:var(--qs-muted);font-weight:400}
+.qs-box h1,.qs-box h2,.qs-box h3{color:var(--qs-ink);font:normal clamp(28px,5vw,36px)/1.15 Georgia,serif;letter-spacing:-.015em;margin:0 0 12px;text-wrap:balance}
+.qs-box h2:focus{outline:0}
+.qs-box p{color:inherit;font:inherit;margin:8px 0 16px;line-height:1.48}
+.qs-box .qs-note,.qs-box .qs-kind{font-size:16px;color:var(--qs-muted);line-height:1.45}
+.qs-box .qs-example,.qs-box .qs-alert{padding:14px 18px;background:#f5eddd;border-left:3px solid #b18b45;border-radius:0 8px 8px 0;margin:16px 0}
+.qs-box .qs-example p{margin:4px 0;font:italic 20px/1.45 Georgia,serif}
+.qs-box .qs-example strong{font-size:15px;color:#715020}
+.qs-box .qs-alert{font-size:16px;color:#6b341c;background:#fff1d6;border-color:#955422}
+.qs-box label{display:block;font-weight:600;color:var(--qs-ink);margin:12px 0 6px;font-size:17px}
+.qs-box label.qs-consent{display:flex;align-items:start;gap:12px;font-size:16px;font-weight:400}
+.qs-box input[type=checkbox]{flex:none;accent-color:#314938;width:24px;height:24px;margin:1px 0}
+.qs-box input[type=text],.qs-box textarea{display:block;width:100%;font:inherit;background:white;color:var(--qs-ink);padding:14px;border:1px solid #91856f;border-radius:9px;margin:0 0 12px;resize:vertical;line-height:1.5}
+.qs-box button{display:flex;justify-content:center;align-items:center;width:100%;font:600 18px/1.4 system-ui,sans-serif;text-transform:none;min-height:52px;padding:12px;border-radius:9px;text-align:center;letter-spacing:0;cursor:pointer;margin:0;background:var(--qs-dark);color:#fffaf1;border:1px solid var(--qs-dark);touch-action:manipulation}
+.qs-box button:hover:not(:disabled){filter:brightness(1.1)}
+.qs-box button.qs-gold{background:var(--qs-gold);color:#252118;border-color:#c59f5c}
+.qs-box button.qs-plain,.qs-box button.qs-pick{background:#fffdf7;color:#272921;border-color:#b29e77}
+.qs-box button.qs-link{background:none;color:#644412;text-decoration:underline;text-underline-offset:4px;border-color:transparent;font-weight:550;font-size:16px;min-height:46px;padding:9px 4px}
+.qs-box button.qs-pick{display:block;text-align:left;padding:14px 18px;margin-top:12px}
+.qs-box button.qs-pick small{display:block;color:#66583b;font-size:15px;font-weight:500;margin-top:4px}
+.qs-box button:disabled{opacity:.63;cursor:default}
+.qs-box :is(button,summary,input,textarea):focus-visible{outline:3px solid #825806;outline-offset:3px}
+.qs-box .qs-actions{display:grid;gap:10px;margin:16px 0 0}
+.qs-box .qs-bottom{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:10px}
+.qs-box .qs-bottom button{width:auto}
+.qs-box details{margin:12px 0;border:0;padding:0;border-radius:8px;background:#f4eddf}
+.qs-box summary{cursor:pointer;font-size:17px;line-height:1.4;font-weight:650;color:#704910;padding:13px 14px}
+.qs-box ol{padding:0 18px 12px 38px;margin:0;font-size:17px}
+.qs-box li{margin:0 0 10px}
+.qs-box .qs-status{color:#245833;font-size:17px;font-weight:600;margin:10px 0 0;white-space:pre-wrap}
+.qs-box .qs-status:empty{display:none}
+.qs-box .qs-error{color:#932d1b}
+.qs-box .qs-recording{color:#a32318;font-variant-numeric:tabular-nums}
+.qs-box .qs-stop{background:#8f2619;border-color:#8f2619}
+.qs-box :is(img,video,audio){display:block;width:100%;max-height:250px;object-fit:contain;margin:12px 0;border-radius:8px}
+.qs-box .qs-count{color:#365639;margin:10px 0;font-weight:600;font-size:16px}
+.qs-box .qs-review{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;border-bottom:1px solid var(--qs-line);padding:8px 0}
+.qs-box .qs-review div{font-size:16px;white-space:pre-wrap}
+.qs-box .qs-review strong{display:block;font-size:17px}
+.qs-box .qs-review button{width:auto;padding-inline:10px}
+@media(max-width:540px){
+ dialog.qs-box{width:100%;height:100%;height:100dvh;max-height:100%;max-height:100dvh;border:none;border-radius:0}
+ .qs-box .qs-top{padding:calc(16px + env(safe-area-inset-top)) 18px 16px}
+ .qs-box .qs-inside{padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
+ .qs-box .qs-brand{font-size:13px;letter-spacing:.095em}
+ .qs-box .qs-type{font-size:14px}
+ .qs-intro button{width:100%}
+}

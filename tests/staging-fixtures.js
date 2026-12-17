@@ -29,8 +29,20 @@ window.supabase={createClient:()=>({
  functions:{invoke:async()=>result({})},
  rpc:async(name,p={})=>{
   window.requests.push([name,p.action]);
+  if(name==='create_my_living_legacy_v721'){
+   const id='33333333-3333-4333-a333-333333333333';
+   rows.memorials.unshift({...memorial,id,full_name:p.p_full_name,birth_date:p.p_birth_date,death_date:null,biography:'',legacy_kind:'living',is_published:false});
+   return result(id);
+  }
+  if(name==='update_my_memorial'){
+   const row=rows.memorials.find(x=>x.id===p.p_memorial_id);
+   if(!row||p.p_birth_date!==row.birth_date||p.p_death_date!==row.death_date||p.p_biography!==row.biography)return result(false);
+   row.full_name=p.p_full_name;return result(true);
+  }
   if(name==='save_life_story'){
    if(window.rejectOnce){window.rejectOnce=false;return {error:{message:'Offline'}}}
+   const row=rows.memorials.find(x=>x.id===p.p_memorial_id);
+   if(row)row.biography=p.p_biography;
    rpcData.get_life_story=p.p_biography;return result(true)
   }
   if(name==='btd80_support'&&p.action!=='snapshot'){

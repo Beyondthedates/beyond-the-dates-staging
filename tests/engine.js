@@ -12,7 +12,10 @@ function width(n){const dx=doc.documentElement.scrollWidth-win.innerWidth;check(
 const click=async n=>{if(!n)throw Error('Control missing');n.click();await pause()};
 async function go(p,role='out',portal='memorial_available'){
  current=p+' '+role;
- const start=performance.now();const loaded=new Promise(ok=>frame.onload=ok);
+ const start=performance.now();const expected=new URL('/site/'+p,location.href).pathname;
+ const loaded=new Promise(ok=>frame.onload=()=>{
+   if(frame.contentWindow.location.pathname===expected && frame.contentDocument.readyState==='complete')ok();
+ });
  frame.src='/site/'+p+(p.includes('?')?'&':'?')+'fixture='+role+'&portal='+portal;
  await loaded;win=frame.contentWindow;doc=frame.contentDocument;await pause();
  reports.push([current,Math.round(performance.now()-start),text().slice(-75)]);
@@ -105,6 +108,7 @@ async function tabs(p,selector,n){
 }
 for(const size of [375,390,820,1440]){
  frame.width=size;frame.height=size<800?844:1000;
+ /* quick start tests */
  await run('home',async()=>{
   await go('');check(all('a[href^="#"]').every(a=>doc.getElementById(a.hash.slice(1))),'sample anchors');
   check(text('#honoring-service').includes('10% off')&&text('#honoring-service').includes('somebody\u2019s whole world'),'service promise '+text('#honoring-service').slice(135,410));
@@ -162,6 +166,7 @@ for(const size of [375,390,820,1440]){
     await click(all(q+'button').find(x=>x.textContent==='Next'));check(text(q).includes('Example 2'),'next photo');
     width('long caption');
    }else{
+    await wait(()=>el(q+'video,'+q+'audio'));
     const media=el(q+'video,'+q+'audio');check(media?.controls,'playback controls');
     await run('playback '+i,async()=>{media.muted=true;await Promise.race([media.play(),pause(1000)]);check(!media.paused&&media.readyState>=2,'playback '+i)});
    }
@@ -195,7 +200,7 @@ for(const size of [375,390,820,1440]){
  });
  for(const [p,s,n] of [['?account=dashboard','.dash-side nav button',10],['business-operations.html','#nav button',10],['operations-management.html','#tabs button',5],['business-admin.html','#nav button',6]]){
   await run(p,()=>tabs(p,s,n));
-  if(p.startsWith('?')){await run('sign out',async()=>{win.signOff();await wait(()=>frame.contentWindow.location.search.includes('account=signin'));check(!frame.contentDocument.querySelector('.dash-shell'),'signout hidden')});continue}
+  if(p.startsWith('?')){await run('sign out',async()=>{win.signOff();await wait(()=>frame.contentWindow.location.search.includes('account=signin') && frame.contentDocument.readyState==='complete');check(!frame.contentDocument.querySelector('.dash-shell'),'signout hidden')});continue}
   await run('gate',async()=>{
    for(const r of ['out','missing','denied']){await go(p,r);check(!el('#gate').hidden&&el('#app,#shell').hidden,'no staff content')}
    await go(p,'in');win.denied=true;await click(el('#refresh'));check(!text().includes('TEST-INV-')&&!text().includes('Export ledger CSV'),'revoked refresh');
