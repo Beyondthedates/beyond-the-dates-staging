@@ -85,7 +85,7 @@ if '--gtk' in sys.argv:
 else:
  from playwright.sync_api import sync_playwright
  with sync_playwright() as pw:
-  browser=pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
+  browser=pw.chromium.launch()
   page=browser.new_page()
   page.goto(address)
   page.wait_for_function('document.title==="suite finished"',timeout=120000)

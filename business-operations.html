@@ -198,5 +198,5 @@ function render(){if(!data)return;$('heading').textContent=view;$('nav').replace
 $('logout').onclick=async()=>{gate('Signing out…');try{const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;gate('You are signed out of staging.',true)}catch{gate('Could not confirm sign-out; please close the app and retry.',true)}};$('gate-retry').onclick=init;$('refresh').onclick=async()=>{if(busy)return;const epoch=accessEpoch;busy=true;render();try{await load();if(epoch===accessEpoch)tell('Data refreshed.')}catch(e){if(epoch!==accessEpoch)return;if((['42501','PGRST301','PGRST303'].includes(e?.code)||e?.status===401))gate(readableError(e),true);else tell(readableError(e))}finally{if(epoch===accessEpoch){busy=false;render()}}};
 client?.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&staffId&&session?.user?.id!==staffId)gate('Account changed. Verify access again.',true);if(event==='SIGNED_OUT')gate('You have signed out of staging.',true)});window.addEventListener('pageshow',e=>{if(e.persisted){gate('Rechecking session…');init()}});
 init();
-</script><script src="legacy-links.js?v=100"></script></body></html>
+</script><script src="legacy-links.js?v=1001"></script></body></html>
 

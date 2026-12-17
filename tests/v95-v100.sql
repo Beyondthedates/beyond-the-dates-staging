@@ -70,5 +70,23 @@ do $$ declare c uuid:=current_setting('qa.companion')::uuid;par uuid:=current_se
  if public.btd_expansion_v100('partner_request',jsonb_build_object('key',gen_random_uuid(),'ack',true,'product','wholesale'))->>'stage'<>'quote_requested' then raise exception 'approved partner request';end if;
 end $$;
 reset role;
+set local role authenticated;
+do $$ declare svc uuid:=current_setting('qa.service')::uuid; orig text:=current_setting('qa.owner')||'/'||svc||'/original'; res text:=current_setting('qa.owner')||'/'||svc||'/result'; begin
+ -- Storage metadata only: rollback below, no files written to object storage.
+ perform set_config('request.jwt.claim.sub',current_setting('qa.staff'),true);
+ insert into storage.objects(bucket_id,name) values('btd-staging-premium',res);
+ perform set_config('request.jwt.claim.sub',current_setting('qa.owner'),true);
+ if exists(select 1 from storage.objects where bucket_id='btd-staging-premium' and name=res) then raise exception 'private result leaked before delivery';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('qa.other'),true);
+ if exists(select 1 from storage.objects where bucket_id='btd-staging-premium' and name=res) then raise exception 'foreign storage read';end if;
+ begin insert into storage.objects(bucket_id,name) values('btd-staging-premium',orig);raise exception 'foreign storage write' using errcode='XX000';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',current_setting('qa.staff'),true);
+ perform public.btd_expansion_v100('staff_update',jsonb_build_object('id',svc,'stage','delivered'));
+ perform set_config('request.jwt.claim.sub',current_setting('qa.owner'),true);
+ if not exists(select 1 from storage.objects where bucket_id='btd-staging-premium' and name=res) then raise exception 'delivered file not readable';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('qa.other'),true);
+ if exists(select 1 from storage.objects where bucket_id='btd-staging-premium' and name=res) then raise exception 'delivered file leaked';end if;
+end $$;
+reset role;
 select 'PASS: digital activation, private route, storage, renewal, idempotency, pricing, cross-account, QA, service file authorization, partner approval and payment isolation' result;
 rollback;
