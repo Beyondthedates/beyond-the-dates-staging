@@ -1,0 +1,103 @@
+/* Beyond the Dates · V101–V105 Christmas pilot. Staging only. */
+(() => {
+'use strict';
+const PROJECT='https://onamwjlwahkppkdjfxtt.supabase.co', KEY='sb_publishable_Bc1jsQZQTDa4H4x1ilw0WQ_rJ67YrCv';
+const BASE='https://beyondthedates.github.io/beyond-the-dates-staging/', GIFT=BASE+'christmas-pilot.html';
+const staff=new URLSearchParams(location.search).get('mode')==='staff';
+const groups=[
+ ['About your father',['What was his full name?','Did he have a nickname?','When and where was he born?','When did he pass away?','Where did he grow up?','Where did he spend most of his life?']],
+ ['Family and relationships',['What were his parents’ names?','Did he have brothers or sisters?','Who was his spouse?','What were his children’s names?','Did he have grandchildren or great-grandchildren?','Who else held a special place in his life?']],
+ ['His life story',['What did he do for a living?','Did he serve in the military or a community organization?','What accomplishments was he proudest of?','What were his favorite hobbies or activities?','What was important to him?','Did he have a favorite Bible verse, saying, song or quotation?','What were important milestones in his life?']],
+ ['Remembering who he was',['How would you describe his personality?','What always made him smile?','What is your favorite memory of him?','Was there something he always said?','What is the most important lesson he taught you?','What made him special to family and friends?','What should future generations know about him?','If you could tell him one more thing, what would it be?']],
+ ['His final resting place',['What is the name of the cemetery?','Where is the cemetery located?','Do you know his burial plot or section?','Would you like his resting place displayed?']],
+ ['Designing his Signature Memorial',['Is there a symbol, object or design that reminds you of him?','Did he have a favorite hobby, profession, animal or religious symbol?','Do you have a preferred color or finish?','Is there a particular design you would like?','Anything else you would like incorporated?']],
+ ['Your memorial preferences',['Would you prefer a public or private memorial?','Would you like visitors to light virtual candles?','Would you like family and friends to submit memories?','Is there anything you would prefer not to display?']]
+];
+const prompts=groups.flatMap(g=>g[1]);
+const $=id=>document.getElementById(id),app=$('app'),gate=$('gate'),feedback=$('feedback');
+const client=window.supabase?.createClient(PROJECT,KEY,{auth:{flowType:'implicit',detectSessionInUrl:false}});
+let sessionUser=null, epoch=0, busy=false, catalog=null;
+const el=(tag,text,cls)=>{let x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x};
+const say=t=>{feedback.textContent=t||''};
+const card=(h,p)=>{let x=el('section',null,'legacy-card');x.append(el('h2',h));if(p)x.append(el('p',p,'legacy-muted'));return x};
+const input=(type='text',value='')=>{let x=el('input');x.type=type;x.value=value;return x};
+const area=(value='',max=1500)=>{let x=el('textarea');x.value=value;x.maxLength=max;x.rows=3;return x};
+const field=(name,x)=>{const l=el('label',name);l.append(x);return l};
+const checkbox=name=>{const l=el('label',null,'legacy-check'),x=input('checkbox');l.append(x,el('span',name));return {l,x}};
+const button=(name,fn,cls='')=>{let b=el('button',name,cls);b.type='button';b.onclick=fn;return b};
+const link=(name,url)=>{let a=el('a',name,'legacy-btn');a.href=url;return a};
+const actions=(...items)=>{let x=el('div',null,'legacy-actions');x.append(...items);return x};
+const route=id=>BASE+'?device='+id;
+function hide(message){epoch++;sessionUser=null;catalog=null;busy=false;app.replaceChildren();app.hidden=true;gate.hidden=false;document.body.removeAttribute('data-print');$('gate-message').textContent=message;say('');}
+async function rpc(op,p={}) {
+ const token=epoch,uid=sessionUser?.id;
+ const {data,error}=await client.rpc('btd_christmas_v105',{op,p});
+ if(token!==epoch||uid!==sessionUser?.id)throw Error('Session changed.');
+ if(error)throw Error(error.message||'Request unavailable');
+ if(data==null)throw Error('No confirmed server response');
+ return data;
+}
+function guarded(fn){return async()=>{if(busy||!sessionUser)return;const token=epoch;busy=true;const controls=[...app.querySelectorAll('button,input,textarea')].map(x=>[x,x.disabled]);controls.forEach(([x])=>x.disabled=true);say('Saving staging rehearsal…');try{await fn();}catch(e){if(token===epoch)say(e.message||'Unable to complete request.');}finally{if(token===epoch){busy=false;controls.forEach(([x,d])=>{if(x.isConnected)x.disabled=d});}}};}
+function form(host,caption,handler){const f=el('form',null,'pilot-form');const b=el('button',caption);b.type='submit';f.onsubmit=e=>{e.preventDefault();guarded(handler)()};host.append(f);return {f,b,finish:()=>f.append(b)};}
+function makeQr(url){if(!window.BtdQR)throw Error('QR encoder unavailable; do not print yet.');let m=window.BtdQR(url),n=m.length,k=5,c=el('canvas');c.width=c.height=(n+8)*k;c.setAttribute('aria-label','QR code linking to the staging gift activation page');const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';m.forEach((row,y)=>row.forEach((v,x)=>{if(v)ctx.fillRect((x+4)*k,(y+4)*k,k,k)}));return c}
+function printPart(mode){document.body.dataset.print=mode;try{window.print()}finally{document.body.removeAttribute('data-print')}}
+function issuedCard(r){
+ const sec=card('Reservation confirmed','The private code appears only here. Print the rehearsal card now. If lost before claiming, void it and reserve a different test reference.');
+ sec.classList.add('pilot-issued');
+ const print=el('div',null,'pilot-print');print.id='print-card';
+ const front=el('div',null,'pilot-card pilot-card-front');front.append(el('p','BEYOND THE DATES'),el('h3','A Christmas Gift of Remembrance'),el('p','Digital Legacy · Activation Card'),el('small','Founding customer rehearsal · '+r.reference),el('p','STAGING TEST — NOT A LIVE GIFT','pilot-warn'));
+ const back=el('div',null,'pilot-card pilot-card-back'),qr=makeQr(GIFT),copy=el('div');copy.append(el('p','Scan to activate'),el('p','Sign in to your verified test account. Enter this private code:'),el('div',r.code.match(/.{1,8}/g).join('-'),'pilot-code'),el('p','STAGING TEST ONLY','pilot-warn'));back.append(qr,copy);
+ print.append(front,back);const note=el('p','3.5 × 2 inches each side; print at 100% / actual size. The QR contains the activation page only, never the code.','screen-only');print.append(note,button('Print rehearsal activation card',()=>printPart('card')));
+ const receipt=el('div',null,'pilot-print pilot-receipt');receipt.id='print-receipt';receipt.append(el('h3','BEYOND THE DATES · TEST RECEIPT'),el('p','Reference: '+r.reference),el('p','Digital Legacy simulated cash amount: $79.99'),el('p','Actual payment collected: $0.00'),el('p','Signature upgrade credit: $79.99; simulated remaining balance $40.01 when requested.'),el('p','Separate staff receipt — not part of the recipient’s gift card.'),button('Print simulated receipt',()=>printPart('receipt')));
+ sec.append(print,receipt,button('Close and refresh (code disappears)',guarded(async()=>{await render();say('Reservation saved. Code is not retrievable.')}),'secondary'));app.replaceChildren(sec);sec.scrollIntoView({block:'start'});
+}
+function claimForm(){
+ const c=card('Activate your gift','Use the private activation code on your printed rehearsal card. Your digital memorial starts private; no physical item is needed.');
+ const code=input('text'),name=input('text');code.required=true;code.autocomplete='off';code.spellcheck=false;code.maxLength=48;name.required=true;name.maxLength=200;name.placeholder='TEST Father';
+ const notices=[['terms','I accept the current draft Terms of Service.'],['privacy','I acknowledge the current draft Privacy Policy.'],['preservation','I accept the draft preservation terms.'],['liability','I accept the draft liability terms.'],['backup','I understand I should keep independent backups.']].map(([k,t])=>[k,checkbox(t)]);
+ const ack=checkbox('I confirm fictional staging use only; no actual payment or real family information.');
+ const {f,finish}=form(c,'Activate rehearsal gift',async()=>{const consent=Object.fromEntries(notices.map(([k,o])=>[k,o.x.checked]));if(!ack.x.checked||Object.values(consent).some(v=>!v))throw Error('Review and confirm all notices.');const r=await rpc('claim',{code:code.value,name:name.value.trim(),ack:true,consent,agreements:catalog.agreements});if(!r.ok)throw Error(r.message);code.value='';await render();say('Your private test memorial is ready. Nothing is published.');});
+ const policies=link('Read the draft policies','./?account=policies');policies.target='_blank';policies.rel='noopener';f.append(field('Private activation code',code),field('Fictional memorial name',name),policies,...notices.map(([_,o])=>o.l),ack.l);finish();app.append(c);
+}
+function familyGift(g){
+ const c=card('Your gift · '+g.reference,'Your memorial belongs to you. Only you decide when to publish or share it.');
+ c.append(actions(link('Open Family Dashboard','./?account=dashboard&quickStart=1'),link('Open visitor route',route(g.route_id))));
+ const u=el('section',null,'legacy-record');u.append(el('h3','Your custom Signature Memorial'),el('p',g.upgrade_state==='none'?'If you wish, share a fictional design idea. We can develop the custom keepsake separately; your existing memorial and preservation account remain intact.':'Request status: '+g.upgrade_state.replaceAll('_',' '),'pilot-state'));
+ if(['none','requested'].includes(g.upgrade_state)){const notes=area(g.design,2000);const {f,finish}=form(u,'Request custom design',async()=>{await rpc('request_upgrade',{id:g.id,design:notes.value});await render();say('Fictional design request saved. No payment collected.')});f.append(field('Optional design notes',notes));finish();}
+ c.append(u);
+ const q=el('section',null,'legacy-record');q.append(el('h3','Remembering your father'),el('p','Every question is optional. Use fictional answers only in staging. You can return to edit them later. Your answers stay private unless you explicitly authorize the staff member who reserved your gift.'));
+ const {f,finish}=form(q,'Save questionnaire',async()=>{let answers={};for(const [key,x] of fields){if(x.value.trim())answers[key]=x.value.trim();}await rpc('answers',{id:g.id,answers});say('Questionnaire saved privately.');});let fields=[],i=0;
+ for(const [heading,questions] of groups){let details=el('details');let summary=el('summary',heading);details.append(summary);for(const question of questions){let key='q'+(++i),x=area(g.answers?.[key]||'');fields.push([key,x]);details.append(field(i+'. '+question,x));}f.append(details)}finish();
+ q.append(el('p','Photos, videos, voice recordings and other files can be added through your Family Dashboard. Do not submit real files in staging.','legacy-muted'));c.append(q);
+ const h=el('section',null,'legacy-record');h.append(el('h3','Optional setup assistance'),el('p','Authorize only the staff member who reserved this gift to read your questionnaire and propose a draft life story for 14 days. Access can be revoked immediately; they cannot publish or edit your memorial directly. Previously viewed information cannot be unseen.'));
+ const active=g.assistance_until&&new Date(g.assistance_until)>new Date();h.append(el('p',active?'Assistance is active until '+new Date(g.assistance_until).toLocaleString():'Assistance is not active.','pilot-state'));
+ if(active)h.append(button('Revoke assistance',guarded(async()=>{await rpc('revoke_help',{id:g.id});await render();say('Assistance revoked.')}),'secondary'));else{const consent=checkbox('I authorize the issuing staff member to read these fictional responses and propose a private draft.');h.append(consent.l,button('Authorize for 14 days',guarded(async()=>{if(!consent.x.checked)throw Error('Confirm optional access first.');await rpc('grant_help',{id:g.id,ack:true});await render();say('Assistance authorized.')})));}
+ if(g.draft&&g.draft_revision){h.append(el('h3','Review your proposed life story'),el('div',g.draft,'pilot-draft'),el('p','Accepting adds this story only to a private memorial with an empty life story; nothing is published. If you already have a story, use the dashboard to combine it manually.'));const a=checkbox('I reviewed and approve this exact draft.');h.append(a.l,button('Accept this private draft',guarded(async()=>{if(!a.x.checked)throw Error('Confirm your review first.');await rpc('accept_draft',{id:g.id,revision:g.draft_revision,ack:true});await render();say('Approved draft saved privately. Assistance ended.')})));}
+ c.append(h);app.append(c);
+}
+function staffGift(g){
+ const c=card(g.reference+' · '+g.state,'Simulated cash only. Digital $79.99 · Actual charges $0.00.');c.append(el('p','Signature upgrade: '+g.upgrade_state.replaceAll('_',' ')+' · Recorded test balance $'+(g.upgrade_cents/100).toFixed(2)));
+ if(g.state==='reserved')c.append(button('Void unused code',guarded(async()=>{if(!window.confirm('Void this unused rehearsal code? It cannot be claimed.'))return;await rpc('void',{id:g.id});await render();say('Unused code voided.')}),'secondary'));
+ if(g.upgrade_state==='requested'){const a=checkbox('I confirm the simulated $40.01 cash upgrade record; no real payment.');c.append(el('p','Design: '+g.design),a.l,button('Record mock Signature upgrade',guarded(async()=>{if(!a.x.checked)throw Error('Confirm simulation only.');await rpc('record_upgrade',{id:g.id,ack:true});await render();say('Upgrade recorded. Existing route retained.')})));}
+ if(g.upgrade_state==='recorded_test'&&g.route_id){const sn=input(),nfc=input(),qr=input(),qa=checkbox('I confirm both readback routes match and the fictional physical QA is complete.');sn.placeholder='TEST-DOVE-001';c.append(el('p','Expected NFC / QR URL: '+route(g.route_id)),field('TEST serial',sn),field('NFC readback',nfc),field('QR readback',qr),qa.l,button('Verify matching test routes',guarded(async()=>{await rpc('verify_route',{id:g.id,serial:sn.value.trim().toUpperCase(),nfc:nfc.value.trim(),qr:qr.value.trim(),qa:qa.x.checked});await render();say('Simulated route QA recorded.')})));}
+ if(g.assistance_active){const host=el('div',null,'legacy-record');host.append(el('h3','Authorized assistance'),el('p','Read only the opted-in fictional questionnaire and propose a draft. Each read and write is audited.'));host.append(button('Open authorized questionnaire',guarded(async()=>{const r=await rpc('staff_read',{id:g.id});host.replaceChildren(el('h3','Fictional questionnaire'));for(let i=0;i<prompts.length;i++){const v=r.answers?.['q'+(i+1)];if(v){host.append(el('strong',prompts[i]),el('p',v,'pilot-draft'));}}let draft=area(r.draft,12000);draft.rows=8;host.append(field('Propose a private life story draft',draft),button('Send draft for owner review',guarded(async()=>{await rpc('staff_draft',{id:g.id,draft:draft.value});await render();say('Draft saved for owner review. No memorial was edited or published.')})));say('Authorized questionnaire opened.')})));c.append(host);}
+ app.append(c);
+}
+function issueForm(){
+ const c=card('Reserve a rehearsal gift','Create a one-time code bound to the intended verified test account. The code is displayed once, never included in the QR URL. No live customer should be enrolled here.');
+ const ref=input('text','TEST-000001'),email=input('email');ref.required=email.required=true;ref.maxLength=55;email.maxLength=254;email.autocomplete='off';
+ const a=checkbox('Record a simulated $79.99 cash order only. I will use a fictional memorial and authorized test account.');
+ const {f,finish}=form(c,'Reserve test activation code',async()=>{if(!a.x.checked)throw Error('Confirm rehearsal first.');if(!window.BtdQR)throw Error('QR encoder unavailable. Retry before reserving.');const r=await rpc('issue',{reference:ref.value,email:email.value,ack:true});email.value='';ref.value='';issuedCard(r);say('Test gift reserved; code displayed once. No payment collected.');});f.append(field('Unique TEST reference',ref),field('Intended verified test account email',email),a.l);finish();app.append(c);
+}
+async function render(){
+ const records=await rpc(staff?'staff_list':'mine');app.replaceChildren();
+ app.append(actions(el('span','Verified staging session'),button('Sign out',async()=>{hide('Signing out…');await client.auth.signOut({scope:'local'});hide('Signed out.');},'secondary')));
+ if(staff){issueForm();for(const g of records)staffGift(g);if(!records.length)app.append(card('No rehearsal gifts reserved yet'));}
+ else{claimForm();for(const g of records)familyGift(g);}
+}
+async function init(){
+ const token=++epoch;try{if(!client)throw Error('Staging sign-in unavailable.');const {data,error}=await client.auth.getSession();if(error||!data?.session?.user)throw Error('Sign in with a verified staging test account.');if(token!==epoch)return;sessionUser=data.session.user;catalog=await rpc('catalog');if(catalog.mode!=='simulation_only')throw Error('Unexpected payment mode');await render();if(token!==epoch)return;gate.hidden=true;app.hidden=false;say('');}catch(e){if(token===epoch)hide(e.message);}
+}
+if(staff){$('title').textContent='Christmas founding customer rehearsal';$('description').textContent='Reserve a test gift, record simulated cash, prepare the activation card and support owner-approved memorial setup.';}
+$('retry').onclick=init;client?.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||(sessionUser&&s?.user?.id!==sessionUser.id))hide('Session changed. Sign in again.');});addEventListener('pagehide',()=>hide('Session closed.'));addEventListener('pageshow',e=>{if(e.persisted)init();});init();
+})();
