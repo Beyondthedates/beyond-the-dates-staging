@@ -32,7 +32,7 @@ class Local(BaseHTTPRequestHandler):
  def do_GET(self):
   u=urlsplit(self.path);p=u.path;name=p.split('/')[-1] or 'index.html'
   if p=='/':return self.sendbytes('text/html',b'<iframe id="test"></iframe><script src="/engine.js"></script>')
-  if p=='/engine.js':return self.sendbytes('application/javascript',(root/'tests/engine.js').read_bytes())
+  if p=='/engine.js':return self.sendbytes('application/javascript;charset=utf-8',(root/'tests/engine.js').read_bytes())
   if p.startswith('/fixtures/') and name in assets:return self.sendbytes(mimetypes.guess_type(name)[0],assets[name])
   if name.endswith('.png') or name=='operations-qr-encoder.js' or name.endswith('.webmanifest'):
    if (root/name).is_file():return self.sendbytes(mimetypes.guess_type(name)[0] or 'application/javascript',(root/name).read_bytes())
@@ -42,7 +42,7 @@ class Local(BaseHTTPRequestHandler):
    role=q.get('fixture',['out'])[0]
    portal=q.get('portal',['memorial_available'])[0]
    patch="window.addEventListener('error',e=>fetch('/error',{method:'POST',body:e.message+' '+e.lineno}));window.addEventListener('unhandledrejection',e=>fetch('/error',{method:'POST',body:String(e.reason)}));"
-   patch+='window.asStaff='+json.dumps(role in ('in','denied'))+';window.denyTest='+json.dumps(role=='denied')+';window.portal='+json.dumps(portal if portal in ['activation_required','private'] else 'memorial_available')+';'
+   patch+='window.asStaff='+json.dumps(role in ('in','denied'))+';window.denyTest='+json.dumps(role=='denied')+';window.portal='+json.dumps(portal if portal in ['activation_required','private','suspended'] else 'memorial_available')+';'
    if role!='missing':patch+=fixture
    data=re.sub(r'<script src="https://cdn.jsdelivr.net/[^"]+"></script>',lambda m:'<script>'+patch+'</script>',data)
    data=data.replace('https://beyondthedates.life/logo.jpg','/fixtures/0.jpg').replace('https://onamwjlwahkppkdjfxtt.supabase.co',address)

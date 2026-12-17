@@ -90,8 +90,8 @@ function preservation(root,d){
  const j=d.monitor, overview=section(root,'Preservation Management','Staging only. Counts reflect activated memorials and historic test schedules. Use the filter to separate family schedules from fictional orders.');
  const day=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
  const stamp=s=>s?new Date(s).toLocaleString('en-US',{timeZone:'America/Chicago'}):'No successful run yet';
- const labels={current:'Current',due_soon:'Due soon',due_today:'Due today',grace:'In grace',extended:'Extended',uploads_paused:'Uploads paused'};
- const kinds={cash:'Cash rehearsal',check:'Check rehearsal',waive:'Hardship waiver',extend:'Grace extension',renew:'Renewal rehearsal'};
+ const labels={current:'Current',due_soon:'Due soon',due_today:'Due today',grace:'In grace',extended:'Extended',uploads_paused:'Suspended'};
+ const kinds={hosted_test:'Secure link rehearsal',phone_test:'Phone keypad rehearsal',cash:'Cash rehearsal',check:'Check rehearsal',waive:'Hardship waiver',extend:'Grace extension',renew:'Renewal rehearsal'};
  const source=field(overview,'Report on','select',{options:[['Family','Family schedules'],['Training','Training orders'],['All','All staging schedules']]});
  source.value=preservationGroup;
  const totals=el('div');overview.append(totals);
@@ -102,11 +102,33 @@ function preservation(root,d){
  const run=el('form');health.append(run);
  const confirm=check(run,'Check all staging schedules now. Repeated checks skip existing previews.');
  submit(run,'Run preview check','btd90_preservation','run',()=>({acknowledged:confirm.checked}));
+ const queue=section(root,'Renewal help','Verified family requests. No live inbox, phone line or bank is connected. Open the matching reference below to review a rehearsal.');
+ const requests=el('div');queue.append(requests);
  const list=section(root,'Renewal calendar','Each row represents one shared allowance and one annual fee. Family references keep names private.');
  const filters=el('div',undefined,'grid');list.append(filters);
- const status=field(filters,'Show','select',{options:[['all','All schedules'],['soon','Due within 30 days'],['late','All overdue'],['paused','Uploads paused'],['extended','Extended grace']]});
+ const status=field(filters,'Show','select',{options:[['all','All schedules'],['soon','Due within 30 days'],['late','All overdue'],['paused','Suspended'],['extended','Extended grace']]});
  const search=field(filters,'Find a reference','search',{placeholder:'Reference or serial'});
  const calendar=el('div'),detail=el('div');list.append(calendar);root.append(detail);
+ const assistant=el('details',undefined,'panel');root.append(assistant);
+ assistant.append(el('summary','Reactivation assistant · staging rehearsal'),el('p','Try a fictional email or phone request. This local rule-based preview does not read your inbox, send messages, take cards or change accounts. Never enter personal or payment details.'));
+ const medium=field(assistant,'Contact method','select',{options:[['email','Email'],['phone','Phone']]});
+ const ask=field(assistant,'Fictional request','textarea',{maxLength:500,autocomplete:'off'});
+ ask.value='I would like to reactivate my memorial and set up automatic payments.';
+ const reply=el('p');reply.id='v91-draft';
+ function draft(){
+  const t=String(ask.value||'').toLowerCase(),phone=medium.value==='phone';
+  if(/\d|@|card number|cvv|security code|bank account/.test(t)){
+    ask.value='';reply.textContent='Stop. This example may contain sensitive details. Do not copy or forward it. Use the secure payment channel.';return;
+  }
+  if(/dispute|cancel|refund|complaint|charg(?:ed|eback)|wrong|fraud|deceased|death|hardship|can.t|cannot|not |don.t|ownership|already paid|twice|stop|unauthori/.test(t)||!/reactivat|renew|restore|turn .*back on|reinstat|suspend/.test(t)){
+    reply.textContent='Human review required. Keep access and billing unchanged. Do not send a payment request.';return;
+  }
+  reply.textContent='Draft only · Thank you for reaching out to Beyond the Dates. We can help restore access. Please sign in to your Family Dashboard, open Storage & Upgrades and request renewal help. '+
+    (phone?'After verification we can transfer you to a secure payment keypad. Please do not read any card details aloud.':'After verification we can send a secure payment link. Please never email your card details.')+
+    (/auto|recurr/.test(t)?' Annual automatic renewal would require a separate choice at checkout. You are not enrolled.':'')+
+    ' Once payment is confirmed, your previous sharing settings will apply to all linked keepsakes.';
+ }
+ assistant.append(btn('Preview reply',draft,'secondary'),reply);
  const content=section(root,'Preservation history','All amounts are simulated. Extensions leave the anniversary in place. Waivers are shown separately from payment rehearsals.');
  const events=el('div');content.append(events);
  const preview=section(root,'Reminder and receipt previews','Most recent 250 previews across staging. Each window runs once per channel. Family email and push previews require opt-in.');
@@ -118,9 +140,14 @@ function preservation(root,d){
   const index=new Map(rows.map(a=>[a.id,a.label]));
   const history=d.history.filter(h=>index.has(h.cycle_id)),sum=a=>a.reduce((s,r)=>s+r.annual_cents,0);
   const soon=a=>a.days_left>=0&&a.days_left<=30, late=a=>a.days_left<0;
-  const received=history.filter(h=>['cash','check','renew'].includes(h.kind));
-  totals.replaceChildren();stats(totals,[['Active subscriptions',rows.filter(a=>a.state!=='uploads_paused').length],['Projected annual renewals',money(sum(rows))],['Due within 30 days',rows.filter(soon).length],['Overdue',rows.filter(late).length],['Overdue amount',money(sum(rows.filter(late)))],['Uploads paused',rows.filter(a=>a.state==='uploads_paused').length],['Rehearsed payments to date',money(received.reduce((s,h)=>s+h.amount_cents,0))],['Waivers',history.filter(h=>h.kind==='waive').length],['Actual charges','$0.00']]);
+  const received=history.filter(h=>['cash','check','renew','hosted_test','phone_test'].includes(h.kind));
+  totals.replaceChildren();stats(totals,[['Active subscriptions',rows.filter(a=>a.state!=='uploads_paused').length],['Projected annual renewals',money(sum(rows))],['Due within 30 days',rows.filter(soon).length],['Overdue',rows.filter(late).length],['Overdue amount',money(sum(rows.filter(late)))],['Suspended',rows.filter(a=>a.state==='uploads_paused').length],['Rehearsed payments to date',money(received.reduce((s,h)=>s+h.amount_cents,0))],['Waivers',history.filter(h=>h.kind==='waive').length],['Actual charges','$0.00']]);
   totals.append(el('p','Projection includes every schedule in this group once. Active includes grace periods. Amounts are estimates only.','muted'));
+  const open=rows.filter(a=>a.request);
+  requests.replaceChildren();
+  if(open.length){
+   table(requests,['Reference','Requested (Central)','Help wanted','Auto-renewal information','Status'],open.map(a=>[a.label,stamp(a.request.requested_at),a.request.route==='phone'?'Phone assistance':'Secure link',a.request.autopay_info?'Requested':'No',labels[a.state]]));
+  }else requests.append(el('p','No pending requests in this group.'));
   const visible=rows.filter(a=>({all:true,soon:soon(a),late:late(a),paused:a.state==='uploads_paused',extended:a.state==='extended'})[status.value]&&a.label.toLowerCase().includes(search.value.trim().toLowerCase()));
   const lines=visible.map(a=>[a.label,a.devices,a.plan_code,a.due_on,money(a.annual_cents),labels[a.state],a.grace_until]);
   calendar.replaceChildren();detail.replaceChildren();
@@ -138,16 +165,22 @@ function preservation(root,d){
   notes.replaceChildren();table(notes,['Date (Central)','Reference','Channel','Preview'],d.previews.filter(n=>index.has(n.cycle_id)).map(n=>[stamp(n.created_at),index.get(n.cycle_id),n.channel,n.body]));
  }
  function review(a){
-  const panel=section(detail,a.label+' · '+labels[a.state],'Started '+day(a.started_on)+' · Due '+day(a.due_on)+' · '+money(a.annual_cents)+' each year. Full upload access through '+day(a.grace_until)+'. Viewing and backups stay available.');
+  const panel=section(detail,a.label+' · '+labels[a.state],'Started '+day(a.started_on)+' · Due '+day(a.due_on)+' · '+money(a.annual_cents)+' each year. Grace through '+day(a.grace_until)+'. After grace, public viewing and uploads pause. Owners retain backups.');
+  const options=[];
+  if(a.request){
+   const phone=a.request.route==='phone';
+   options.push(phone?['phone_test','Simulate confirmed phone payment']:['hosted_test','Simulate confirmed secure link payment']);
+   panel.append(el('h3',phone?'Phone request':'Email request'),el('p',a.request.autopay_info?'Family requested auto-renewal information. No authorization to enroll.':'One-time renewal information only.'),el('p','Preview only. Verify ownership before discussing this memorial. Payment details stay with the processor.'));
+  }
   const form=el('form');panel.append(form);
-  const action=field(form,'Staging action','select',{options:[['','Choose an action'],['cash','Record simulated cash payment'],['check','Record simulated check payment'],['waive','Waive one year for hardship'],['extend','Extend the grace period']],required:true});
+  const action=field(form,'Staging action','select',{options:[['','Choose an action'],...options,['cash','Record simulated cash payment'],['check','Record simulated check payment'],['waive','Waive one year for hardship'],['extend','Extend the grace period']],required:true});
   const extra=el('div');form.append(extra);
   let until;
   const ack=check(form,'I reviewed this reference and the date. This changes the staging schedule only.');
   action.onchange=()=>{
    ack.checked=false;until=null;extra.replaceChildren();
    if(action.value==='extend'){
-    until=field(extra,'Keep uploads available through','date',{required:true});
+    until=field(extra,'Extend public access and uploads through','date',{required:true});
     extra.append(el('p','Choose a date after the current grace period and today, within one year of the later of today or the due date.'));
    }else if(action.value)extra.append(el('p',action.value==='waive'?'Cover this cycle without recording payment.':'Record '+money(a.annual_cents)+' and advance the anniversary by one year. No funds move.'));
   };

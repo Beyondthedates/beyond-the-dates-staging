@@ -44,8 +44,9 @@ window.supabase={createClient:()=>({
   if(window.denied)return {error:{code:'42501'}};
   if(name==='btd90_preservation'){
    if(p.action==='scan')return result({notice:window.signed});
-   if(['mine','preferences'].includes(p.action)){
+   if(['mine','preferences','request_support'].includes(p.action)){
     const a={...rpcData.btd90_preservation.accounts[0],name:'Avery Example',history:[],email:false,push:false,...p.p};
+    if(p.action==='request_support')a.request={route:p.p.route,autopay_info:p.p.autopay_info};
     return result({mode:'simulation_only',accounts:[a]});
    }
   }

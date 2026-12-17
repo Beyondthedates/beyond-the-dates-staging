@@ -66,7 +66,22 @@ begin
  insert into public.memorial_public_settings(memorial_id,show_biography,show_photographs,show_videos,show_voice_recordings,show_family_tree,show_timeline,allow_candles,allow_visitor_memories)
  values(m,false,true,true,true,true,true,true,true) on conflict do nothing;
  perform public.set_memorial_publication(m,true);
+ update btd_commerce_test.v90_cycles set due_on=t-90 where id=cid;
+ if public.get_public_memorial(current_setting('qa.device')::uuid) is null or btd_commerce_test.v91_suspended(m) then raise exception 'day 90 blocked';end if;
+ perform btd_commerce_test.v90_queue(t,cid);
+ if not exists(select from btd_commerce_test.v90_previews where cycle_id=cid and milestone='late90' and body like '%tomorrow%') then raise exception 'day 90 warning';end if;
+ update btd_commerce_test.v90_cycles set due_on=t-91 where id=cid;
+ for d in select public_id from public.devices where memorial_id=m loop
+  if public.get_public_memorial(d) is not null or public.get_public_memorial_media(d)<>'[]'::jsonb
+   or public.get_public_memorial_family_tree(d) is not null or public.get_public_memorial_activity(d) is not null
+   or exists(select from public.authorize_public_memorial_cover(d)) or exists(select from public.authorize_public_memorial_media(d))
+   or not exists(select from public.lookup_device(d) where portal_status='suspended' and memorial_public_id is null)
+   then raise exception 'suspended data leak';end if;
+  begin perform public.submit_memorial_visitor_activity_v2(d,'candle','Example','','');raise exception 'candle permitted' using errcode='XX000';
+   exception when raise_exception then if sqlerrm<>'Memorial unavailable' then raise;end if;end;
+ end loop;
  if btd_commerce_test.v90_tick()<0 or btd_commerce_test.v90_tick()<>0 then raise exception 'daily retry';end if;
+ if (select count(*) from btd_commerce_test.v90_previews where cycle_id=cid and milestone='suspended' and body like '%temporarily suspended%')<>3 then raise exception 'suspension notices';end if;
  if exists(select from public.staging_push_queue q join public.family_notifications n on q.notification_id=n.id where n.memorial_id=m) then raise exception 'unexpected push';end if;
 end $$;
 set local role authenticated;
@@ -91,7 +106,7 @@ set local role anon;
 do $$ declare p jsonb;begin
  begin perform public.btd90_preservation('mine');raise exception 'anonymous allowed';exception when insufficient_privilege then null;end;
  p:=public.get_public_memorial(current_setting('qa.device')::uuid);
- if p is null or p::text~'annual_cents|due_on|uploads_paused|grace_until|v90_' then raise exception 'visitor changed';end if;
+ if p is not null or not exists(select from public.lookup_device(current_setting('qa.device')::uuid) where portal_status='suspended' and memorial_public_id is null) then raise exception 'suspension failed';end if;
 end $$;
 reset role;
 -- Verify manual actions, duplicate submission, isolation and recovery.
@@ -112,6 +127,7 @@ do $$ declare cid uuid:=current_setting('qa.cid')::uuid;m uuid:=current_setting(
   if kind<>'extend' then due:=(due+interval '1 year')::date;end if;
   if (x->>'next_due')::date is distinct from due then raise exception 'anniversary';end if;
   perform set_config('request.jwt.claim.sub',current_setting('qa.owner'),true);
+  if public.get_public_memorial(current_setting('qa.device')::uuid) is null then raise exception 'still blocked';end if;
   if not public.btd90_portrait_allowed(m) then raise exception 'upload not restored';end if;
   if kind='extend' then perform public.reserve_gallery_upload(m,1024);end if;
   perform set_config('request.jwt.claim.sub',current_setting('qa.staff'),true);

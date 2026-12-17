@@ -34,12 +34,19 @@ async function tabs(p,selector,n){
     check(text('#v90-family').includes('Due in 7 days')&&text('#v90-family').includes('6 keepsakes'),'shared renewal');
     await click(button('Review preservation'));await wait(()=>el('#v90-family summary'));await click(el('#v90-family summary'));
     await click(el('#v90-family input'));await click(button('Save reminder preferences'));
-    check(text('#v90-family').includes('Preferences saved'),'owner preferences');width('renewal controls');
+    check(text('#v90-family').includes('Preferences saved'),'owner preferences');
+    await click(button('Request renewal help'));check(text('#v90-family').includes('Test request saved'),'help request');width('renewal controls');
    }
    if(name==='Preservation & continuity'){
     check(text().includes('Daily schedule active')&&text().includes('Family 33333333'),'scheduler health');
+    await click(el('#v91-draft').closest('details').querySelector('summary'));
+    await click(button('Preview reply'));check(text('#v91-draft').includes('secure payment link')&&text('#v91-draft').includes('not enrolled'),'email reply');
+    const box=el('#v91-draft').closest('details');box.querySelector('select').value='phone';
+    await click(button('Preview reply'));check(text('#v91-draft').includes('keypad'),'automatic phone script');
+    box.querySelector('textarea').value='I already paid, reactivate';await click(button('Preview reply'));check(text('#v91-draft').includes('Human review'),'escalate dispute');
+    box.querySelector('textarea').value='card number';await click(button('Preview reply'));check(!box.querySelector('textarea').value,'discard sensitive example');
     const selects=all('#content select');selects[0].value='Training';selects[0].dispatchEvent(new win.Event('change'));
-    check(text().includes('Uploads paused')&&!text().includes('Family 33333333'),'training filter');
+    check(text().includes('Suspended')&&!text().includes('Family 33333333'),'training filter');
     const pick=el('#v90-pick');pick.selectedIndex=1;pick.dispatchEvent(new win.Event('change'));
     const save=button('Save rehearsal'),form=save.closest('form'),action=form.querySelector('select');
     action.value='extend';action.dispatchEvent(new win.Event('change'));
@@ -94,6 +101,7 @@ for(const size of [375,390,820,1440]){
  frame.width=size;frame.height=size<800?844:1000;
  await run('home',async()=>{
   await go('');check(all('a[href^="#"]').every(a=>doc.getElementById(a.hash.slice(1))),'sample anchors');
+  check(text('#honoring-service').includes('10% off')&&text('#honoring-service').includes('somebody\u2019s whole world'),'service promise '+text('#honoring-service').slice(135,410));
   check(all('img').every(x=>x.naturalWidth>0),'image rendering');
  });
  await run('family documents',async()=>{
@@ -107,6 +115,9 @@ for(const size of [375,390,820,1440]){
   await go('?account=signin','missing');check(text().includes('could not load'),'missing SDK');
  });
  await run('device',async()=>{
+  await go('?device='+device,'out','suspended');
+  check(text().includes('temporarily unavailable')&&!/overdue|annual fee|\$10|Avery Example/.test(text())&&!!el('a[href^="mailto:"]'),'neutral suspended route');
+  width('suspension screen');
   await go('?device='+device,'out','private');check(text().includes('private or unavailable'),'private route');
   await go('?device='+device,'in','activation_required');await click(button('Get Started'));
   check(all('.agreement-check').length===5&&el('form button[type=submit]').disabled,'agreements');
@@ -141,6 +152,9 @@ for(const size of [375,390,820,1440]){
   await go('checkout-preview.html');check(text('#subtotal')==='$250.00','cart persisted');
   set('#plan','500MB');await click(el('#add'));check(text('#cart-message').includes('same plan'),'mixed');
   set('#grouping','separate');check(text('#subtotal')==='$260.00'&&text('#renewal')==='$30.00','separate totals');set('#grouping','shared');
+  set('#service','self');check(text('#subtotal')==='$225.00'&&text('#renewal')==='$15.00','service savings');
+  set('#channel','partner');check(text('#subtotal')==='$250.00'&&el('#service').disabled,'partner exclusion');
+  set('#channel','online');set('#service','family');
   for(const o of ['declined','cancelled','success']){
    set('#outcome',o);await click(el('#ack'));await click(el('#place'));
    check(text('#result').includes(o==='success'?'approved':o),'outcome '+o)
@@ -148,9 +162,10 @@ for(const size of [375,390,820,1440]){
   width('checkout history');
   const nav=new Promise(ok=>frame.onload=ok);button('Review in staging Operations').click();await nav;win=frame.contentWindow;doc=frame.contentDocument;await pause();
   if(el('#staff-email')&&!el('#staff-signin').hidden){set('#staff-email','test@example.invalid');set('#staff-password','fictional');await click(el('#staff-submit'))}
-  check(text('#body').includes('$250.00'),'handoff');
+  check(text('#body').includes('$250.00')&&text('#body').includes('$225.00')&&el('#service').value==='family','handoff');
   await click(el('#ack'));await click(button('Create simulated order'));
-  check(win.lastPayload.shared&&win.lastPayload.lines[0].qty===2&&!('amount' in win.lastPayload),'server payload');
+  check(!win.requests.some(([api,action])=>action==='create_order'),'must confirm eligibility');await click(el('#verify-service'));await click(button('Create simulated order'));
+  check(win.lastPayload.service==='family'&&win.lastPayload.service_verified&&win.lastPayload.shared&&win.lastPayload.lines[0].qty===2&&!('amount' in win.lastPayload),'server payload');
  });
  for(const [p,s,n] of [['?account=dashboard','.dash-side nav button',10],['business-operations.html','#nav button',10],['operations-management.html','#tabs button',5],['business-admin.html','#nav button',6]]){
   await run(p,()=>tabs(p,s,n));
