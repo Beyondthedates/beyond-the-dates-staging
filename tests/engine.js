@@ -30,6 +30,25 @@ async function tabs(p,selector,n){
    const target=el('#dash-content,#body,#content')||el('main');
    reports.push([name,target?.innerText.slice(-105)]);
    check(target?.innerText.trim().length>4,name+' visible');
+   if(name==='Home'){
+    check(text('#v90-family').includes('Due in 7 days')&&text('#v90-family').includes('6 keepsakes'),'shared renewal');
+    await click(button('Review preservation'));await wait(()=>el('#v90-family summary'));await click(el('#v90-family summary'));
+    await click(el('#v90-family input'));await click(button('Save reminder preferences'));
+    check(text('#v90-family').includes('Preferences saved'),'owner preferences');width('renewal controls');
+   }
+   if(name==='Preservation & continuity'){
+    check(text().includes('Daily schedule active')&&text().includes('Family 33333333'),'scheduler health');
+    const selects=all('#content select');selects[0].value='Training';selects[0].dispatchEvent(new win.Event('change'));
+    check(text().includes('Uploads paused')&&!text().includes('Family 33333333'),'training filter');
+    const pick=el('#v90-pick');pick.selectedIndex=1;pick.dispatchEvent(new win.Event('change'));
+    const save=button('Save rehearsal'),form=save.closest('form'),action=form.querySelector('select');
+    action.value='extend';action.dispatchEvent(new win.Event('change'));
+    check(!!form.querySelector('input[type=date]'),'conditional grace date');
+    action.value='waive';action.dispatchEvent(new win.Event('change'));
+    await click(form.querySelector('input[type=checkbox]'));await click(save);
+    check(win.requests.some(([api,action])=>api==='btd90_preservation'&&action==='waive')&&win.lastPayload.expected_cents===1500,'waiver action');
+    width('management');
+   }
    if(name==='My Memorials'){
     const backup=all('button').find(b=>/backup/i.test(b.innerText));
     await click(backup);await click(button('Prepare memorial backup'));await click(button('Prepare part 1'));
@@ -94,8 +113,12 @@ for(const size of [375,390,820,1440]){
   await go('operations-qr-test.html?s='+device);check(text().includes('TEST-INV-'+device),'label');
   await go('operations-qr-test.html?s=wrong');check(text().includes('Invalid training label'),'invalid label');
  });
+ await run('private scan',async()=>{
+  await go('?device='+device,'in');check(!!el('#v90-private-link'),'owner scan link');win.signOff();
+  check(!el('#v90-private-link'),'link cleared after signout');
+ });
  await run('visitor',async()=>{
-  await go('?device='+device);const tiles=all('.v58-tile');check(tiles.length===4,'4 tiles');
+  await go('?device='+device);check(!el('#v90-private-link')&&!win.requests.some(([api])=>api==='btd90_preservation'),'anonymous scan stays private');const tiles=all('.v58-tile');check(tiles.length===4,'4 tiles');
   for(let i of [0,2,3]){
    await click(tiles[i]);const q='dialog[open] ';
    if(!i){await wait(()=>el(q+'img')?.naturalWidth);

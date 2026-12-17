@@ -42,6 +42,13 @@ window.supabase={createClient:()=>({
   }
   if(window.pause)await new Promise(ok=>{window.release=ok});
   if(window.denied)return {error:{code:'42501'}};
+  if(name==='btd90_preservation'){
+   if(p.action==='scan')return result({notice:window.signed});
+   if(['mine','preferences'].includes(p.action)){
+    const a={...rpcData.btd90_preservation.accounts[0],name:'Avery Example',history:[],email:false,push:false,...p.p};
+    return result({mode:'simulation_only',accounts:[a]});
+   }
+  }
   if(name==='lookup_device')return result([{portal_status:window.portal||'memorial_available'}]);
   if(name.startsWith('btd')&&p.action!=='snapshot'){window.lastPayload=p.p;return result({id:uid,actual_charge_cents:0})}
   return result(Object.hasOwn(rpcData,name)?rpcData[name]:[])

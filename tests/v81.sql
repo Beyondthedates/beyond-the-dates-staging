@@ -1,0 +1,26 @@
+begin;
+select set_config('request.jwt.claim.sub',(select user_id::text from btd_commerce_test.staff limit 1),true);
+set local role authenticated;
+do $$ declare s jsonb; acct jsonb; rid uuid; old_due date; new_due date; r uuid:=gen_random_uuid(); p jsonb; x jsonb; denied bool:=false; next_plan text; expected_cost int;
+begin
+ s:=public.btd81_preservation('snapshot');select value into acct from jsonb_array_elements(s->'accounts') where value->>'plan_code'='500MB' limit 1;if acct is null then raise exception 'baseline test renewal unavailable';end if;
+ rid:=(acct->>'renewal_id')::uuid;old_due:=(acct->>'due_on')::date;new_due:=(old_due+interval '1 year')::date;
+ p:=jsonb_build_object('id',r,'renewal_id',rid,'expected_due_on',old_due,'acknowledged',true);
+ x:=public.btd81_preservation('renew',p);if (x->>'simulated_amount_cents')::int<>1000 or (x->>'actual_charge_cents')::int<>0 then raise exception 'standard renewal amount';end if;
+ x:=public.btd81_preservation('renew',p);if x->>'duplicate'<>'true' then raise exception 'idempotency';end if;
+ begin perform public.btd81_preservation('renew',p||jsonb_build_object('id',gen_random_uuid()));exception when others then denied:=true;end;if not denied then raise exception 'stale date accepted';end if;
+ p:=jsonb_build_object('id',gen_random_uuid(),'renewal_id',rid,'expected_due_on',new_due,'acknowledged',true,'plan_code','1GB');
+ x:=public.btd81_preservation('upgrade',p);if (x->>'simulated_amount_cents')::int<>1000 then raise exception 'upgrade fee mismatch';end if;
+ denied:=false;begin perform public.btd81_preservation('upgrade',p||jsonb_build_object('id',gen_random_uuid(),'plan_code','500MB'));exception when others then denied:=true;end;if not denied then raise exception 'downgrade accepted';end if;
+ p:=jsonb_build_object('id',gen_random_uuid(),'renewal_id',rid,'expected_due_on',new_due,'acknowledged',true,'window','manual_preview');
+ perform public.btd81_preservation('reminder',p);
+ denied:=false;begin perform public.btd81_preservation('reminder',p||jsonb_build_object('id',gen_random_uuid()));exception when others then denied:=true;end;if not denied then raise exception 'duplicate reminder accepted';end if;
+ perform public.btd81_preservation('continuity',jsonb_build_object('id',gen_random_uuid(),'renewal_id',rid,'expected_due_on',new_due,'acknowledged',true,'continuity','guardian_reviewed'));
+ select value into acct from jsonb_array_elements(public.btd81_preservation('snapshot')->'accounts') where value->>'renewal_id'=rid::text;
+ if acct->>'due_on'<>new_due::text or acct->>'plan_code'<>'1GB' or acct->>'continuity'<>'guardian_reviewed' or (acct->>'annual_cents')::int<>1500 then raise exception 'account readback mismatch';end if;
+ perform public.btd74_console('snapshot');perform public.btd79_finance('snapshot');perform public.btd80_support('snapshot');
+end $$;
+reset role;select set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);set local role authenticated;
+do $$ begin begin perform public.btd81_preservation('snapshot');raise exception 'nonstaff permitted';exception when insufficient_privilege then null;end;end $$;
+reset role;select 'V81 $10 renewal, annual extension, retry, stale-date denial, upgrade, downgrade denial, reminder dedupe, continuity, previous snapshots & nonstaff denial' passed,not has_function_privilege('anon','public.btd81_preservation(text,jsonb)','EXECUTE') anonymous_denied,not has_table_privilege('authenticated','btd_commerce_test.preservation_accounts','SELECT') direct_denied;
+rollback;

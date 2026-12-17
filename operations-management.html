@@ -9,7 +9,7 @@ button,.btn,summary{min-height:44px;overflow-wrap:anywhere;white-space:normal}
 header,footer,main,article,.item,.panel,.field,.toolbar,.gate,.dash-shell,.dash-panel,#body,#content,form,label{min-width:0;overflow-wrap:anywhere}
 @media(max-width:650px){input,textarea,select{font-size:16px!important}header nav a,footer a{display:inline-flex;align-items:center;min-height:44px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-</style></head><body><div class="banner">V89 STAGING · FICTIONAL RECORDS ONLY · NO PAYMENTS</div><header><div><strong>Beyond the Dates</strong> · Business Management</div><a href="business-operations.html">Back to Operations Center</a></header><main>
+</style></head><body><div class="banner">V90.5 STAGING · SIMULATION ONLY · NO PAYMENTS</div><header><div><strong>Beyond the Dates</strong> · Business Management</div><a href="business-operations.html">Back to Operations Center</a></header><main>
 <section id="gate" class="panel"><h1>Staff sign-in</h1><p id="gate-message" role="status">Checking session…</p><form id="login" hidden><label class="field">Email<input id="email" type="email" autocomplete="username" required></label><label class="field">Password<input id="password" type="password" autocomplete="current-password" required></label><button>Sign in to staging</button></form></section>
 <section id="app" hidden><div class="toolbar"><button id="refresh" class="secondary">Refresh</button><button id="logout" class="secondary">Sign out</button></div><nav id="tabs" class="toolbar" aria-label="Management sections"></nav><h1 id="heading" tabindex="-1"></h1><p id="status" class="status" hidden role="status" tabindex="-1"></p><div id="content"></div></section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script>
@@ -17,7 +17,7 @@ header,footer,main,article,.item,.panel,.field,.toolbar,.gate,.dash-shell,.dash-
 const client=window.supabase?.createClient('https://onamwjlwahkppkdjfxtt.supabase.co','sb_publishable_Bc1jsQZQTDa4H4x1ilw0WQ_rJ67YrCv',{auth:{flowType:'implicit',detectSessionInUrl:false}});
 const $=id=>document.getElementById(id), el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=String(txt);if(cls)n.className=cls;return n};
 const btn=(txt,fn,cls)=>{const b=el('button',txt,cls);b.type='button';b.onclick=fn;return b};
-const modules={};let active='',epoch=0,busy=false,staffId=null;
+const modules={};let active=window.location?.hash==='#preservation'?'Preservation & continuity':'',epoch=0,busy=false,staffId=null;
 const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(c||0)/100);
 const cents=s=>{if(!/^\d+(?:\.\d{1,2})?$/.test(s))throw Error('Enter a positive amount with up to two decimal places.');const a=Math.round(Number(s)*100);if(!Number.isSafeInteger(a)||a<1||a>100000000)throw Error('The amount is outside the allowed test range.');return a};
 const today=()=>{const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const val=t=>parts.find(p=>p.type===t).value;return val('year')+'-'+val('month')+'-'+val('day')};
@@ -32,8 +32,8 @@ async function rpc(name,action,p={}){const {data,error}=await client.rpc(name,{a
 function gate(message,login=true){epoch++;staffId=null;busy=false;$('app').hidden=true;$('content').replaceChildren();$('tabs').replaceChildren();$('status').hidden=true;$('gate').hidden=false;$('gate-message').textContent=message;$('login').hidden=!login;$('password').value=''}
 function csvEscape(v){let s=String(v??'');if(/^[\s]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
 function exportCSV(name,headers,rows){const text=[headers,...rows].map(r=>r.map(csvEscape).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download='TEST-'+name+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function submit(form,label,api,action,payload){const b=el('button',label);b.type='submit';form.append(b);let prior=null,id=null;form.onsubmit=async e=>{e.preventDefault();if(busy)return;const mark=epoch;try{const p=payload();const key=JSON.stringify(p);if(prior!==key){prior=key;id=crypto.randomUUID()}if(p.id===undefined)p.id=id;lock(true);tell('Saving fictional record…');await rpc(api,action,p);if(mark!==epoch)return;prior=null;id=null;const expectedEpoch=epoch+1;const refreshed=await show(active,false);if(refreshed&&epoch===expectedEpoch&&!$('app').hidden)tell('Saved. No real transaction or external message was sent.');else if(epoch===expectedEpoch&&!$('app').hidden)tell('Record saved, but the refresh failed. Refresh to verify before retrying.')}catch(e){if(mark!==epoch)return;if(['42501','PGRST301','PGRST303'].includes(e.code)||e.status===401){gate('Access denied. Sign in with an approved account.');return}tell(e.message||'Unable to save. Your input is retained for retry.')}finally{if(mark===epoch)lock(false)}}}
-async function show(name,focus=true){if(!modules[name])return;lock(true);const mark=++epoch;active=name;$('heading').textContent=name;$('content').replaceChildren(el('p','Loading test data…'));$('status').hidden=true;for(const b of $('tabs').children)b.setAttribute('aria-current',b.textContent===name?'page':'false');try{const mod=modules[name],data=await rpc(mod.api,'snapshot');if(mark!==epoch)return;if(data.mode!=='simulation_only')throw Error('Unexpected server mode.');$('content').replaceChildren();mod.draw($('content'),data);if(focus){$('heading').focus();$('heading').scrollIntoView({block:'start'})}return true}catch(e){if(mark!==epoch)return;if(e.status===401||['PGRST301','PGRST303'].includes(e.code)){gate('Session expired. Sign in again.');return}$('content').replaceChildren();tell(e.code==='42501'?'This account does not have permission for this section.':e.message||'Unable to load data.')}finally{if(mark===epoch)lock(false)}}
+function submit(form,label,api,action,payload){const b=el('button',label);b.type='submit';form.append(b);let prior=null,id=null;form.onsubmit=async e=>{e.preventDefault();if(busy)return;const mark=epoch;try{const selected=typeof action==='function'?action():action;const p=payload();const key=JSON.stringify([selected,p]);if(prior!==key){prior=key;id=crypto.randomUUID()}if(p.id===undefined)p.id=id;lock(true);tell('Saving fictional record…');await rpc(api,selected,p);if(mark!==epoch)return;prior=null;id=null;const expectedEpoch=epoch+1;const refreshed=await show(active,false);if(refreshed&&epoch===expectedEpoch&&!$('app').hidden)tell('Saved. No real transaction or external message was sent.');else if(epoch===expectedEpoch&&!$('app').hidden)tell('Record saved, but the refresh failed. Refresh to verify before retrying.')}catch(e){if(mark!==epoch)return;if(['42501','PGRST301','PGRST303'].includes(e.code)||e.status===401){gate('Access denied. Sign in with an approved account.');return}tell(e.message||'Unable to save. Your input is retained for retry.')}finally{if(mark===epoch)lock(false)}}}
+async function show(name,focus=true){if(!modules[name])return;lock(true);const mark=++epoch;active=name;$('heading').textContent=name;$('content').replaceChildren(el('p','Loading test data…'));$('status').hidden=true;for(const b of $('tabs').children)b.setAttribute('aria-current',b.textContent===name?'page':'false');try{const mod=modules[name],data=await rpc(mod.api,'snapshot');if(mark!==epoch)return;if(name==='Preservation & continuity'){data.v90=await rpc('btd90_preservation','snapshot');if(mark!==epoch)return;if(data.v90?.mode!=='simulation_only'||!data.v90?.monitor)throw Error('Preservation schedule unavailable. Refresh to retry.')}if(data.mode!=='simulation_only')throw Error('Unexpected server mode.');$('content').replaceChildren();mod.draw($('content'),data);if(focus){$('heading').focus();$('heading').scrollIntoView({block:'start'})}return true}catch(e){if(mark!==epoch)return;if(e.status===401||['PGRST301','PGRST303'].includes(e.code)){gate('Session expired. Sign in again.');return}$('content').replaceChildren();tell(e.code==='42501'?'This account does not have permission for this section.':e.message||'Unable to load data.')}finally{if(mark===epoch)lock(false)}}
 async function init(){if(!client){gate('The sign-in service could not load. Reload and try again.',false);return}const mark=++epoch;try{const {data,error}=await client.auth.getUser();if(mark!==epoch)return;if(error||!data.user){gate('Sign in with your approved staging staff account.');return}staffId=data.user.id;const probes=await Promise.all(Object.entries(modules).map(async([name,mod])=>{try{const d=await rpc(mod.api,'snapshot');return d.mode==='simulation_only'?name:null}catch(e){if(e.code==='42501')return null;throw e}}));const allowed=probes.filter(Boolean);if(mark!==epoch)return;if(!allowed.length){gate('No management permissions for this account. Sign in as approved staff.');return}$('gate').hidden=true;$('app').hidden=false;$('tabs').replaceChildren();for(const name of allowed)$('tabs').append(btn(name,()=>{if(!busy)show(name)},'secondary'));await show(allowed.includes(active)?active:allowed[0],false)}catch(e){if(mark===epoch)gate(e.message||'Unable to verify access.')}} 
 $('login').onsubmit=async e=>{e.preventDefault();const loginEpoch=epoch;const b=$('login').querySelector('button');b.disabled=true;try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('password').value='';if(loginEpoch!==epoch)return;if(error)throw error;await init()}catch(e){$('password').value='';if(loginEpoch!==epoch)return;$('gate-message').textContent=e.message||'Sign-in failed.'}finally{b.disabled=false}};
 $('logout').onclick=async()=>{gate('Signing out…',false);try{const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;gate('Signed out.')}catch{gate('Could not confirm sign-out. Close the app and retry.',false)}};
@@ -84,7 +84,82 @@ modules['Customers & support']={api:'btd80_support',draw(root,d){
  const states=c.state==='open'?['in_review']:c.state==='in_review'?( ['question','order_support'].includes(c.category)?['resolved']:['approved','declined']):c.state==='approved'?['resolved']:[];if(!states.length)continue;const form=el('form');panel.append(form);const state=field(form,'Next state','select',{options:states.map(s=>[s,s.replaceAll('_',' ')])}),note=field(form,'Review or resolution note','textarea',{required:true,maxLength:500});const tracking=c.category==='replacement'&&c.state==='approved'?field(form,'Mock dispatch tracking (TEST- only)','text',{required:true,placeholder:'TEST-1234',pattern:'TEST-[A-Z0-9\\-]{4,40}'}):null;const ok=check(form,'Confirm mock case update.');submit(form,'Update case','btd80_support','transition',()=>({case_id:c.id,state:state.value,resolution:note.value.trim(),tracking_reference:tracking?.value||'',acknowledged:ok.checked}));
  }
 }};
+// V90.3–4. The server supplies dates, channel previews and authoritative prices.
+let preservationGroup='Family';
+function preservation(root,d){
+ const j=d.monitor, overview=section(root,'Preservation Management','Staging only. Counts reflect activated memorials and historic test schedules. Use the filter to separate family schedules from fictional orders.');
+ const day=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
+ const stamp=s=>s?new Date(s).toLocaleString('en-US',{timeZone:'America/Chicago'}):'No successful run yet';
+ const labels={current:'Current',due_soon:'Due soon',due_today:'Due today',grace:'In grace',extended:'Extended',uploads_paused:'Uploads paused'};
+ const kinds={cash:'Cash rehearsal',check:'Check rehearsal',waive:'Hardship waiver',extend:'Grace extension',renew:'Renewal rehearsal'};
+ const source=field(overview,'Report on','select',{options:[['Family','Family schedules'],['Training','Training orders'],['All','All staging schedules']]});
+ source.value=preservationGroup;
+ const totals=el('div');overview.append(totals);
+ const health=section(root,'Automatic reminders','Daily check at 14:15 UTC. Previews stay here. No email, push or payment request is sent.');
+ const warning=!j.scheduled||j.stale||j.error_code;
+ health.append(el('strong',warning?'Needs attention · '+(j.error_code||(!j.scheduled?'Schedule inactive':'No recent check')):'Daily schedule active'));
+ health.append(el('p','Last successful check (Central) · '+stamp(j.last_success)+' · '+j.previews+' new previews on the latest run.'));
+ const run=el('form');health.append(run);
+ const confirm=check(run,'Check all staging schedules now. Repeated checks skip existing previews.');
+ submit(run,'Run preview check','btd90_preservation','run',()=>({acknowledged:confirm.checked}));
+ const list=section(root,'Renewal calendar','Each row represents one shared allowance and one annual fee. Family references keep names private.');
+ const filters=el('div',undefined,'grid');list.append(filters);
+ const status=field(filters,'Show','select',{options:[['all','All schedules'],['soon','Due within 30 days'],['late','All overdue'],['paused','Uploads paused'],['extended','Extended grace']]});
+ const search=field(filters,'Find a reference','search',{placeholder:'Reference or serial'});
+ const calendar=el('div'),detail=el('div');list.append(calendar);root.append(detail);
+ const content=section(root,'Preservation history','All amounts are simulated. Extensions leave the anniversary in place. Waivers are shown separately from payment rehearsals.');
+ const events=el('div');content.append(events);
+ const preview=section(root,'Reminder and receipt previews','Most recent 250 previews across staging. Each window runs once per channel. Family email and push previews require opt-in.');
+ const notes=el('div');preview.append(notes);
+ const headers=['Reference','Keepsakes','Shared storage','Due','Annual fee','Status','Grace through'];
+ function draw(){
+  preservationGroup=source.value;
+  const rows=d.accounts.filter(a=>source.value==='All'||a.kind===source.value);
+  const index=new Map(rows.map(a=>[a.id,a.label]));
+  const history=d.history.filter(h=>index.has(h.cycle_id)),sum=a=>a.reduce((s,r)=>s+r.annual_cents,0);
+  const soon=a=>a.days_left>=0&&a.days_left<=30, late=a=>a.days_left<0;
+  const received=history.filter(h=>['cash','check','renew'].includes(h.kind));
+  totals.replaceChildren();stats(totals,[['Active subscriptions',rows.filter(a=>a.state!=='uploads_paused').length],['Projected annual renewals',money(sum(rows))],['Due within 30 days',rows.filter(soon).length],['Overdue',rows.filter(late).length],['Overdue amount',money(sum(rows.filter(late)))],['Uploads paused',rows.filter(a=>a.state==='uploads_paused').length],['Rehearsed payments to date',money(received.reduce((s,h)=>s+h.amount_cents,0))],['Waivers',history.filter(h=>h.kind==='waive').length],['Actual charges','$0.00']]);
+  totals.append(el('p','Projection includes every schedule in this group once. Active includes grace periods. Amounts are estimates only.','muted'));
+  const visible=rows.filter(a=>({all:true,soon:soon(a),late:late(a),paused:a.state==='uploads_paused',extended:a.state==='extended'})[status.value]&&a.label.toLowerCase().includes(search.value.trim().toLowerCase()));
+  const lines=visible.map(a=>[a.label,a.devices,a.plan_code,a.due_on,money(a.annual_cents),labels[a.state],a.grace_until]);
+  calendar.replaceChildren();detail.replaceChildren();
+  table(calendar,headers,lines);
+  if(visible.length){
+   calendar.append(btn('Export filtered renewals CSV',()=>exportCSV('preservation-'+d.today,headers,lines),'secondary'));
+   const pick=field(calendar,'Review one schedule','select',{options:[['','Choose a reference'],...visible.map(a=>[a.id,a.label+' · '+day(a.due_on)])]});
+   pick.id='v90-pick';
+   pick.onchange=()=>{detail.replaceChildren();const a=visible.find(x=>x.id===pick.value);if(a)review(a)};
+  }
+  events.replaceChildren();
+  const cols=['Date (Central)','Reference','Action','Cycle','Next due','Grace override','Modeled payment','Actual charge'];
+  const log=history.map(h=>[stamp(h.created_at),index.get(h.cycle_id),kinds[h.kind],h.prior_due,h.next_due,h.grace_until,money(['extend','waive'].includes(h.kind)?0:h.amount_cents),money(h.actual_charge_cents)]);
+  table(events,cols,log);if(log.length)events.append(btn('Export history CSV',()=>exportCSV('preservation-history',cols,log),'secondary'));
+  notes.replaceChildren();table(notes,['Date (Central)','Reference','Channel','Preview'],d.previews.filter(n=>index.has(n.cycle_id)).map(n=>[stamp(n.created_at),index.get(n.cycle_id),n.channel,n.body]));
+ }
+ function review(a){
+  const panel=section(detail,a.label+' · '+labels[a.state],'Started '+day(a.started_on)+' · Due '+day(a.due_on)+' · '+money(a.annual_cents)+' each year. Full upload access through '+day(a.grace_until)+'. Viewing and backups stay available.');
+  const form=el('form');panel.append(form);
+  const action=field(form,'Staging action','select',{options:[['','Choose an action'],['cash','Record simulated cash payment'],['check','Record simulated check payment'],['waive','Waive one year for hardship'],['extend','Extend the grace period']],required:true});
+  const extra=el('div');form.append(extra);
+  let until;
+  const ack=check(form,'I reviewed this reference and the date. This changes the staging schedule only.');
+  action.onchange=()=>{
+   ack.checked=false;until=null;extra.replaceChildren();
+   if(action.value==='extend'){
+    until=field(extra,'Keep uploads available through','date',{required:true});
+    extra.append(el('p','Choose a date after the current grace period and today, within one year of the later of today or the due date.'));
+   }else if(action.value)extra.append(el('p',action.value==='waive'?'Cover this cycle without recording payment.':'Record '+money(a.annual_cents)+' and advance the anniversary by one year. No funds move.'));
+  };
+  // Read the selected action at submit time. Keep the same request ID on network retry.
+  submit(form,'Save rehearsal','btd90_preservation',()=>action.value,()=>({cycle_id:a.id,expected_due_on:a.due_on,expected_cents:a.annual_cents,acknowledged:ack.checked,...(until?{until:until.value}:{})}));
+ }
+ source.onchange=status.onchange=search.oninput=draw;draw();
+}
+
 modules['Preservation & continuity']={api:'btd81_preservation',draw(root,d){
+ preservation(root,d.v90);
+ const training=el('details',undefined,'panel');training.append(el('summary','Training orders, upgrades and continuity review'));root.append(training);root=training;
  const p=section(root,'Annual preservation','Standard 500 MB renews at $10 per year. Larger plan prices are the existing staging catalog rates. Shared test memorials have one schedule for all linked keepsakes. Other units have separate schedules. No real subscriptions or storage changes occur. Overdue records remain preserved.');
  stats(p,[['Test schedules',d.accounts.length],['Due soon',d.accounts.filter(a=>a.state==='due_soon').length],['Overdue / preserved',d.accounts.filter(a=>a.state==='overdue_preserved').length],['Modeled annual renewals',money(d.accounts.reduce((s,a)=>s+a.annual_cents,0))],['Actual charged','$0.00']]);
  table(p,['Plan','One-time upgrade price','Annual preservation'],d.plans.map(p=>[p.code,money(p.upgrade_cents),money(p.annual_cents)]));
