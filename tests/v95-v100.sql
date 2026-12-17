@@ -1,0 +1,74 @@
+begin;
+do $$ declare u uuid; n text; begin
+ foreach n in array array['owner','other','unverified','staff'] loop
+  u:=gen_random_uuid();
+  insert into auth.users(id,email,email_confirmed_at,is_anonymous) values(u,u::text||'@example.invalid',case when n='unverified' then null else now() end,false);
+  perform set_config('qa.'||n,u::text,true);
+  if n='staff' then insert into btd_commerce_test.staff(user_id) values(u);end if;
+ end loop;
+ if has_function_privilege('anon','public.btd_expansion_v100(text,jsonb)','execute') then raise exception 'anonymous RPC exposed';end if;
+ if has_table_privilege('authenticated','btd_expansion_stage.requests','select') then raise exception 'private table exposed';end if;
+end $$;
+set local role authenticated;
+do $$ declare p jsonb; a jsonb; r jsonb; m uuid; d uuid; k uuid:=gen_random_uuid(); c uuid; svc uuid; par uuid; begin
+ perform set_config('request.jwt.claim.sub',current_setting('qa.unverified'),true);
+ begin perform public.btd_expansion_v100('mine','{}');raise exception 'unverified access' using errcode='XX000'; exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',current_setting('qa.owner'),true);
+ a:=public.btd_expansion_v100('catalog','{}')->'agreements';
+ p:=jsonb_build_object('key',k,'name','QA TEST digital','ack',true,'agreements_ack',true,'agreements',a);
+ r:=public.btd_expansion_v100('digital',p);m:=(r->>'memorial_id')::uuid;d:=(r->>'route_id')::uuid;
+ if r->>'amount_cents'<>'7999' or r->>'stage'<>'digital_ready' or m is null or d is null then raise exception 'digital creation';end if;
+ if public.btd_expansion_v100('digital',p)->>'id' is distinct from r->>'id' then raise exception 'digital retry';end if;
+ begin perform public.btd_expansion_v100('digital',p||'{"name":"Other TEST"}');raise exception 'key changed' using errcode='XX000';exception when raise_exception then null;end;
+ if public.get_memorial_access_role(m) is distinct from 'owner' or public.get_public_memorial(d) is not null then raise exception 'private ownership';end if;
+ if (public.get_my_gallery_storage(m)->>'limit_bytes')::bigint<>524288000 then raise exception 'storage';end if;
+ perform public.save_life_story(m,'Fictional story');
+ r:=public.btd_expansion_v100('companion',jsonb_build_object('key',gen_random_uuid(),'ack',true,'memorial',m,'product','family5','quantity',1,'coins',2,'amount_cents',1));
+ c:=(r->>'id')::uuid;if r->>'amount_cents'<>'10999' or r->>'stage'<>'qa_pending' then raise exception 'bundle pricing';end if;
+ r:=public.btd_expansion_v100('premium',jsonb_build_object('key',gen_random_uuid(),'ack',true,'memorial',m,'product','restore','notes','fictional'));
+ svc:=(r->>'id')::uuid;if r->>'amount_cents'<>'2999' then raise exception 'restoration pricing';end if;
+ r:=public.btd_expansion_v100('partner',jsonb_build_object('key',gen_random_uuid(),'ack',true,'name','TEST funeral home'));par:=(r->>'id')::uuid;
+ begin perform public.btd_expansion_v100('partner_request',jsonb_build_object('key',gen_random_uuid(),'ack',true,'product','wholesale'));raise exception 'unapproved partner' using errcode='XX000';exception when insufficient_privilege then null;end;
+ begin perform public.btd_expansion_v100('staff_snapshot','{}');raise exception 'customer staff access' using errcode='XX000';exception when insufficient_privilege then null;end;
+ perform set_config('qa.mid',m::text,true);perform set_config('qa.route',d::text,true);perform set_config('qa.companion',c::text,true);perform set_config('qa.service',svc::text,true);perform set_config('qa.partner',par::text,true);
+ perform set_config('request.jwt.claim.sub',current_setting('qa.other'),true);
+ if public.btd_expansion_v100('mine','{}')->'requests'<>'[]'::jsonb then raise exception 'cross account requests';end if;
+ begin perform public.btd_expansion_v100('companion',jsonb_build_object('key',gen_random_uuid(),'ack',true,'memorial',m,'product','coin','quantity',1));raise exception 'foreign memorial' using errcode='XX000';exception when insufficient_privilege then null;end;
+ if btd_expansion_stage.file_allowed(current_setting('qa.owner')||'/'||svc||'/original','read') then raise exception 'foreign input';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('qa.owner'),true);
+ if not btd_expansion_stage.file_allowed(current_setting('qa.owner')||'/'||svc||'/original','insert') then raise exception 'owner upload';end if;
+ if btd_expansion_stage.file_allowed(current_setting('qa.owner')||'/'||svc||'/result','read') then raise exception 'early result';end if;
+ perform public.set_memorial_publication(m,true);
+ if public.get_public_memorial(d)->>'full_name' is distinct from 'QA TEST digital' then raise exception 'publish route';end if;
+ perform public.set_memorial_publication(m,false);
+end $$;
+reset role;
+do $$ declare m uuid:=current_setting('qa.mid')::uuid;begin
+ if (select count(*) from btd_commerce_test.v90_cycles where memorial_id=m)<>1 then raise exception 'single cycle';end if;
+ if (select due_on-started_on from btd_commerce_test.v90_cycles where memorial_id=m) not between 365 and 366 then raise exception 'year included';end if;
+ if (select count(*) from public.devices where memorial_id=m)<>1 then raise exception 'companion should not create virtual duplicate';end if;
+end $$;
+set local role authenticated;
+do $$ declare c uuid:=current_setting('qa.companion')::uuid;par uuid:=current_setting('qa.partner')::uuid;svc uuid:=current_setting('qa.service')::uuid; url text:='https://beyondthedates.github.io/beyond-the-dates-staging/?device='||current_setting('qa.route'); i int; p jsonb;begin
+ perform set_config('request.jwt.claim.sub',current_setting('qa.staff'),true);
+ if public.btd_expansion_v100('staff_snapshot','{}')->>'mode' is distinct from 'simulation_only' then raise exception 'staff snapshot';end if;
+ begin perform public.btd_expansion_v100('staff_update',jsonb_build_object('id',c,'stage','packed','packed',true));raise exception 'pack before QA' using errcode='XX000';exception when raise_exception then null;end;
+ p:=jsonb_build_object('id',c,'product','coin','serial','TEST-'||gen_random_uuid(),'qr',url,'nfc','wrong','qa',true);
+ begin perform public.btd_expansion_v100('verify_unit',p);raise exception 'wrong route' using errcode='XX000';exception when raise_exception then null;end;
+ for i in 1..5 loop
+  perform public.btd_expansion_v100('verify_unit',p||jsonb_build_object('product',case when i<=2 then 'coin' else 'keychain' end,'serial','TEST-'||gen_random_uuid(),'nfc',url));
+ end loop;
+ perform public.btd_expansion_v100('staff_update',jsonb_build_object('id',c,'stage','packed','packed',true));
+ perform public.btd_expansion_v100('staff_update',jsonb_build_object('id',c,'stage','shipped_test','tracking','TEST-TRACKING-123'));
+ perform public.btd_expansion_v100('staff_update',jsonb_build_object('id',c,'stage','delivered_test'));
+ perform public.btd_expansion_v100('staff_update',jsonb_build_object('id',par,'stage','approved'));
+ perform public.btd_expansion_v100('staff_update',jsonb_build_object('id',svc,'stage','in_progress'));
+ perform public.btd_expansion_v100('staff_update',jsonb_build_object('id',svc,'stage','review'));
+ begin perform public.btd_expansion_v100('staff_update',jsonb_build_object('id',svc,'stage','delivered'));raise exception 'missing result' using errcode='XX000';exception when raise_exception then null;end;
+ if not btd_expansion_stage.file_allowed(current_setting('qa.owner')||'/'||svc||'/result','insert') then raise exception 'staff result upload';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('qa.owner'),true);
+ if public.btd_expansion_v100('partner_request',jsonb_build_object('key',gen_random_uuid(),'ack',true,'product','wholesale'))->>'stage'<>'quote_requested' then raise exception 'approved partner request';end if;
+end $$;
+reset role;
+select 'PASS: digital activation, private route, storage, renewal, idempotency, pricing, cross-account, QA, service file authorization, partner approval and payment isolation' result;
+rollback;

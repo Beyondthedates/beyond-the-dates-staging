@@ -480,3 +480,8 @@
     launcher.click();
   }else window.BTDQuickStart=Object.freeze({open,position});
 })();
+
+// V94.1 / V95–V100: load an additive staging homepage and dashboard adapter; practice stays isolated.
+if (!document.body.classList.contains('qs-practice') && /\/(?:index\.html)?$/.test(location.pathname)) {
+ const legacyAdapter=document.createElement('script');legacyAdapter.src='./legacy-links.js?v=100';document.head.append(legacyAdapter);
+}
