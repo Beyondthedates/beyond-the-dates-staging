@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Renewal help · Beyond the Dates</title>
+<style>
+:root{--ink:#1b2625;--muted:#565c57;--gold:#dbbd82;--deep:#152120;--paper:#fffdf7;--rule:#dad3c3}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1e8;color:var(--ink);font:16px/1.56 system-ui,-apple-system,sans-serif}
+header{background:var(--deep);color:var(--gold);border-bottom:2px solid #bda16b}
+nav,main,footer{width:min(1050px,92%);margin:auto}
+nav,footer,.row,.status,.actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+nav{padding:17px 0}.brand{display:flex;gap:11px;align-items:center;color:#f9e9c8;font:normal 21px Georgia,serif}
+svg{color:var(--gold);flex-shrink:0}
+small,.kicker,dt{font-weight:650;font-size:12px;line-height:1.5;letter-spacing:.11em;text-transform:uppercase}
+h1,h2,h3,p,dl,blockquote{margin:0}
+h1,h2,h3{font:normal 32px/1.14 Georgia,serif;text-wrap:balance}
+h1{font-size:clamp(38px,5vw,61px);letter-spacing:-.032em}
+h3{font-size:24px}
+.intro{padding:clamp(24px,4vw,48px) 0 28px}
+.intro p{color:var(--muted);margin-top:10px;max-width:68ch}
+.grid{display:grid;grid-template-columns:1.08fr 1fr;gap:21px;align-items:start}
+article,aside{background:var(--paper);border:1px solid var(--rule);border-radius:16px;padding:clamp(18px,3.4vw,34px);min-width:0}
+aside{background:linear-gradient(143deg,#233532,#13201f);color:#f9f6ed;border-color:transparent}
+.kicker{color:#77551e;margin-bottom:10px;display:block}
+aside .kicker,aside dt{color:var(--gold)}
+#status{font-size:14px;color:#f0d6a5;letter-spacing:.01em}
+#status.paid{color:#b7e9cd}
+button,select,textarea{font:inherit;line-height:1.42;border-radius:8px;color:inherit}
+button,select{min-height:46px;cursor:pointer;border:1px solid #a9a695;padding:10px 14px}
+button{background:var(--ink);color:#fffdf6;font-weight:620;border-color:var(--ink)}
+button:hover{filter:brightness(1.2)}
+button:disabled{cursor:default;opacity:.65}
+button:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #bb8030;outline-offset:3px}
+select,textarea{display:block;width:100%;background:white;border:1px solid #aba797;padding:11px;margin:6px 0 3px}
+textarea{min-height:115px;resize:vertical}
+label{display:block;font-weight:620;font-size:15px;margin-top:18px}
+.field{min-width:0;flex:1}
+.field select,.field textarea,textarea{font-weight:400;font-size:16px}
+.hint{color:var(--muted);font-size:14px;line-height:1.45;margin-top:9px}
+.actions{margin-top:17px;justify-content:flex-start}
+.reset{color:var(--ink);background:transparent;border:0;text-decoration:underline;text-underline-offset:4px}
+#response{margin-top:22px;border-top:1px solid var(--rule);padding-top:18px}
+#draft{font:normal 18px/1.53 Georgia,serif;color:#32403e;border-left:2px solid #b39157;padding-left:15px;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:1fr 1fr;margin:21px 0;border-block:1px solid #64716a;padding:17px 0;gap:14px}
+dd{font:normal 24px Georgia,serif;margin:4px 0}
+aside p,.muted{color:#d6e1db;font-size:15px;margin-top:10px}
+aside .primary{background:var(--gold);color:#172322;display:block;width:100%;margin:18px 0 0}
+aside .choice{font-weight:400;display:flex;align-items:start;gap:10px}
+input{accent-color:var(--gold);flex-shrink:0;width:19px;height:19px;margin:3px 0 0}
+aside select{color:var(--ink);font-size:16px;font-weight:400;background:#fffdf7}
+#scanner{border-block-start:1px solid #64716a;margin-top:22px;padding-top:16px}
+#scanner p{margin-top:5px}
+#scan{font:normal 21px/1.4 Georgia,serif;display:block}
+#result{color:#ffebbb}
+#flow{scroll-margin-block:16px}
+[hidden]{display:none!important}
+footer{padding:20px 0 34px;color:var(--muted);font-size:14px}
+a{color:inherit;text-underline-offset:4px}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.intro{padding:22px 0}nav{gap:8px}.brand{font-size:19px}nav small{font-size:10px}h2{font-size:29px}.row{gap:10px}footer{align-items:start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><nav aria-label="Beyond the Dates">
+<span class="brand"><svg width="40" height="40" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M24 12v17q0 7-10 8m10-9q0 7 10 9M24 25Q12 23 11 15m13 13q11-3 13-12m-13 4-7-8m7 10 8-11M8 22l9 2m13 0 10-1M18 38q6-1 6-5 1 4 6 5M24 32v7"/><g fill="currentColor" stroke="none"><ellipse cx="24" cy="10" rx="2" ry="3.5"/><ellipse cx="15" cy="12" rx="3.5" ry="1.7" transform="rotate(40 15 12)"/><ellipse cx="33" cy="12" rx="3.5" ry="1.7" transform="rotate(-40 33 12)"/><circle cx="10" cy="16" r="2.3"/><circle cx="38" cy="16" r="2.3"/><circle cx="13" cy="29" r="2.7"/><circle cx="35" cy="29" r="2.7"/></g></svg>Beyond the Dates</span>
+<small>Staging · Fictional family</small>
+</nav></header>
+<main>
+<div class="intro"><h1>Restoring a family’s memorial</h1>
+<p>Try a renewal by email or phone. This example starts on day 91, with one memorial and six linked keepsakes. No calls, emails or payments go out.</p></div>
+<div class="grid">
+<article>
+<span class="kicker">01 &nbsp; / &nbsp; The request</span>
+<h2>How can we help?</h2>
+<div class="row">
+<label class="field">Contact method<select id="channel"><option value="email">Email</option><option value="phone">Phone</option></select></label>
+<label class="field">Try an example<select id="sample"><option value="renew">Renew access</option><option value="auto">Automatic renewal</option><option value="info">Plan question</option><option value="issue">Already paid</option><option value="own">Your own example</option></select></label>
+</div>
+<label for="message">Fictional message</label>
+<textarea id="message" maxlength="500" spellcheck="false" autocomplete="off" autocapitalize="sentences" aria-describedby="privacy"></textarea>
+<p id="privacy" class="hint">Use made-up wording only. Leave out names, account details, phone numbers and payment information.</p>
+<div class="actions"><button id="preview">Preview reply</button><button id="reset" class="reset">Start over</button></div>
+<div id="response" aria-live="polite"><span id="label" class="kicker"></span><blockquote id="draft"></blockquote></div>
+</article>
+<aside id="flow" tabindex="-1" aria-label="Fictional family dashboard">
+<div class="status"><span class="kicker">02 &nbsp; / &nbsp; The family view</span><span id="status">Suspended</span></div>
+<h2>One memorial, six keepsakes</h2>
+<dl><div><dt>Preservation</dt><dd>$10 / year</dd></div><div><dt>Shared space</dt><dd>500 MB</dd></div></dl>
+<div id="stage" aria-live="polite">
+<h3 id="title">Verify the owner</h3><p id="detail"></p>
+<button id="verify" class="primary">Simulate owner sign-in</button>
+<div id="handoff" hidden>
+<label class="choice" id="consent"><input type="checkbox" id="auto">In this example, I choose to renew automatically for $10 each year, starting on the next anniversary. I can cancel before then.</label>
+<label>Simulated processor result<select id="outcome"><option value="confirmed">Payment confirmed</option><option value="pending">Pending</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></label>
+<button class="primary" id="apply">Run example</button>
+</div>
+<p id="result"></p><button class="primary" id="cancel" hidden>Cancel future automatic renewals</button>
+</div>
+<div id="scanner"><span class="kicker">What a visitor sees</span><span id="scan">This memorial is temporarily unavailable.</span><p id="balance">The family can still sign in and download a backup.</p></div>
+</aside></div></main>
+<footer><a href="family-guide.html">Family guide &amp; FAQs</a><span>Example phrases and prepared replies run locally. No account is changed.</span></footer>
+<script src="renewal-assistant.js"></script>
+<script src="renewal-preview.js"></script>
+</body></html>

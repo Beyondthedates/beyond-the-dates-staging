@@ -104,6 +104,20 @@ for(const size of [375,390,820,1440]){
   check(text('#honoring-service').includes('10% off')&&text('#honoring-service').includes('somebody\u2019s whole world'),'service promise '+text('#honoring-service').slice(135,410));
   check(all('img').every(x=>x.naturalWidth>0),'image rendering');
  });
+ await run('family renewal rehearsal',async()=>{
+  await go('renewal-preview.html');check(text('#draft').includes('secure payment link')&&!el('#verify').hidden,'email guidance');
+  set('#sample','auto');set('#channel','phone');check(text('#draft').includes('keypad')&&text('#draft').includes('not enrolled'),'phone guidance');
+  await click(el('#verify'));check(!el('#auto').checked&&!el('#consent').hidden,'separate opt in');
+  await click(el('#auto'));set('#outcome','pending');await click(el('#apply'));check(text('#status')==='Suspended'&&el('#auto').disabled,'pending stays closed');
+  set('#outcome','confirmed');await click(el('#apply'));check(text('#status')==='Active'&&!el('#cancel').hidden&&text('#scan').includes('six'),'payment restores');
+  await click(el('#cancel'));check(text('#status')==='Active'&&text('#result').includes('cancelled'),'future cancellation only');
+  await click(el('#reset'));await click(el('#verify'));set('#outcome','declined');await click(el('#apply'));
+  check(text('#status')==='Suspended'&&text('#title').includes('declined'),'decline');
+  await click(el('#verify'));await click(el('#apply'));check(text('#status')==='Active'&&el('#cancel').hidden,'one-time recovery');
+  set('#sample','issue');check(text('#label').toLowerCase().includes('person')&&el('#verify').hidden,'already paid escalated');
+  set('#sample','info');check(text('#draft').includes('500 MB')&&el('#verify').hidden,'information only');
+  set('#sample','own');el('#message').value='Card number';await click(el('#preview'));check(!el('#message').value&&el('#verify').hidden,'private input blocked');width('renewal preview');
+ });
  await run('family documents',async()=>{
   await go('?account=policies');check(all('details').length===5,'draft count');
   for(const d of all('summary')){d.click();width('policies open');d.click()}
