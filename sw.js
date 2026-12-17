@@ -10,6 +10,11 @@ const validId = id =>
   typeof id === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
+// A phone must verify that this version is active before requesting a test.
+self.addEventListener('message', event => {
+  if (event.data === 'btd-renewal-check-v1') event.ports?.[0]?.postMessage('btd-renewal-ready-v1');
+});
+
 self.addEventListener('push', event => {
   let payload = {};
 
@@ -17,6 +22,25 @@ self.addEventListener('push', event => {
     payload = event.data?.json() || {};
   } catch {}
 
+  if (payload?.test === true && typeof payload.renewalTest === 'string' &&
+      Number.isSafeInteger(payload.cents) && payload.cents > 0 && payload.cents <= 999999) {
+    const price = '$' + (payload.cents / 100).toFixed(2).replace(/\.00$/, '');
+    const examples = new Map([
+      ['before30', 'Your ' + price + ' annual preservation fee is due in 30 days.'],
+      ['today', 'Your ' + price + ' annual preservation fee is due today.'],
+      ['late14', 'Your ' + price + ' renewal is 14 days past due. Your memories are safe during the 90-day grace period.']
+    ]);
+    const example = examples.get(payload.renewalTest);
+    if (example) {
+      event.waitUntil(self.registration.showNotification('Beyond the Dates · TEST', {
+        body: 'Test only · ' + example,
+        tag: 'btd-renewal-test-' + payload.renewalTest,
+        data: { renewalExample: true }
+      }));
+      return;
+    }
+  }
+  if (!payload || typeof payload !== 'object') payload = {};
   let body = 'You have new memorial activity.';
 
   if (payload.test === true) {
@@ -60,6 +84,7 @@ self.addEventListener('notificationclick', event => {
     self.registration.scope
   );
 
+  if (event.notification.data?.renewalExample === true) url.searchParams.set('renewalTest', '1');
   const id = event.notification.data?.notificationId;
 
   if (validId(id)) {

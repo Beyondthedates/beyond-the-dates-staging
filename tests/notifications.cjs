@@ -14,3 +14,24 @@ handlers.push({data:{json:()=>({test:true})},waitUntil(){}});assert.equal(shown.
 handlers.notificationclick({notification:{data:{notificationId:'bad'},close(){}},waitUntil(){}});
 assert.equal(opened,scope+'?account=dashboard');
 console.log('PASS five notification routes, test push, invalid link fallback');
+let probe;
+handlers.message({data:'btd-renewal-check-v1',ports:[{postMessage(v){probe=v}}]});
+assert.equal(probe,'btd-renewal-ready-v1');
+const tags=new Set();
+for(const [stage,words] of [['before30','in 30 days'],['today','due today'],['late14','90-day grace period']]){
+  handlers.push({data:{json:()=>({test:true,renewalTest:stage,cents:1000,body:'Ignore',notificationId:id})},waitUntil(){}});
+  assert.equal(shown.title,'Beyond the Dates · TEST');
+  assert(shown.body.startsWith('Test only · Your $10 '));
+  assert(shown.body.includes(words)&&!shown.body.includes('Ignore'));
+  assert(!JSON.stringify(shown).includes(id));
+  tags.add(shown.tag);
+  handlers.notificationclick({notification:{...shown,close(){}},waitUntil(){}});
+  assert.equal(opened,scope+'?account=dashboard&renewalTest=1');
+}
+assert.equal(tags.size,3);
+for(const error of [{test:false},{cents:-100},{renewalTest:'bad'}]){
+  handlers.push({data:{json:()=>({test:true,renewalTest:'today',cents:1000,...error})},waitUntil(){}});
+  assert.equal(shown.title,'Beyond the Dates');
+  assert(!shown.body.includes('due today'));
+}
+console.log('PASS readiness, three distinct renewal alerts, privacy, account links, invalid test fallback');

@@ -116,6 +116,7 @@ article.public43 .v49-corner{background-image:url("data:image/svg+xml,%3Csvg%20x
 <p>Choose your service discount at checkout. Staff confirm eligibility. Direct retail purchases only. Excludes annual preservation, wholesale and partner orders. Cannot be combined with another offer.</p>
 <a class="btn" href="checkout-preview.html">Try the discount in staging</a></details>
 <small>Crafted to endure. Designed to remember.</small></div></section><section id="contact" class="light center"><h2>Help their story live on.</h2><p>Beyond the Dates is currently in development. Contact us to learn more about our planned memorial service.</p><a class="btn" href="mailto:beyondthedates.life@gmail.com">Contact us</a></section></main><footer><strong>BEYOND THE DATES</strong><p>Because every life is more than two dates carved in stone.</p><div class="eyebrow">Remember. Preserve. Connect.</div><p><a href="family-guide.html">Family guide &amp; FAQs</a> · <a href="?account=policies">Terms &amp; Policies (draft)</a></p><p class="note">Website prototype - not accepting orders or personal memorial uploads.</p></footer>
+<script src="./renewal-phone.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script>
 (async function () {
@@ -1167,6 +1168,7 @@ article.public43 .v49-corner{background-image:url("data:image/svg+xml,%3Csvg%20x
                   if(!a.history.length)more.append(node('p','No renewals recorded yet.'));
                   for(const h of a.history)more.append(node('p',new Date(h.date).toLocaleDateString('en-US')+' · '+(h.kind==='waive'?'One year waived':h.kind==='extend'?'Grace period extended':'Renewal rehearsal · '+amount(h.amount_cents))+' · Renewal date '+day(h.next_due)));
                   card.append(more);
+                  window.btdRenewalTests?.(card,a.id,supabaseClient,current);
                 }
                 host.append(card);
               }
@@ -1255,7 +1257,16 @@ article.public43 .v49-corner{background-image:url("data:image/svg+xml,%3Csvg%20x
         }
         shell.querySelector('#dash-bell').onclick=()=>{focusedNoticeId=null;render('Notifications');load().catch(()=>{status.textContent='Unable to refresh notifications.';});};
         shell.querySelector('#dash-logout').onclick=async()=>{try{const reg=await navigator.serviceWorker?.getRegistration();const sub=await reg?.pushManager?.getSubscription();if(sub){try{await supabaseClient.functions.invoke('staging-web-push',{body:{action:'unsubscribe',subscription:sub.toJSON()}})}finally{await sub.unsubscribe()}}}catch{alert('Phone notification removal could not be confirmed. Check device permissions. Sign-out will continue.')}try{const {error}=await supabaseClient.auth.signOut({scope:'local'});if(error)throw error;window.location.replace(window.location.pathname);}catch{status.textContent='Sign-out could not be confirmed. Reconnect and try again.';}};
-        section.append(shell);render(requestedNotice?'Notifications':initialRoute||'Home');load().catch(()=>{status.textContent='Unable to load notifications. Try again.';});
+        section.append(shell);
+        const fromRenewalTest = queryParams.get('renewalTest')==='1' && accountRoute==='dashboard' && !requestedNotice;
+        render(requestedNotice?'Notifications':fromRenewalTest?'Storage & Upgrades':initialRoute||'Home');
+        if(fromRenewalTest){
+          const panel=content.querySelector('#v90-family');
+          const note=document.createElement('p');note.className='dash-note';note.setAttribute('role','status');
+          note.textContent='Renewal alert test only. No payment is needed for this test. Your actual schedule is shown below.';
+          panel?.before(note);note.scrollIntoView({block:'center'});
+        }
+        load().catch(()=>{status.textContent='Unable to load notifications. Try again.';});
     }
 
     function showAccountPreview(initialMode = 'create') {

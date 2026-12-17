@@ -33,6 +33,12 @@ async function tabs(p,selector,n){
    if(name==='Home'){
     check(text('#v90-family').includes('Due in 7 days')&&text('#v90-family').includes('6 keepsakes'),'shared renewal');
     await click(button('Review preservation'));await wait(()=>el('#v90-family summary'));await click(el('#v90-family summary'));
+    const tests=el('#v90-family .renewal-phone-tests');
+    check(!!tests&&!tests.open,'owner test control');
+    await click(tests.querySelector('summary'));
+    check(tests.querySelectorAll('button').length===3,'three on-demand alerts');width('iPhone renewal alerts');
+    await click(tests.querySelector('button'));
+    check(tests.innerText.includes('Home Screen on your iPhone'),'desktop cannot send the phone test');
     await click(el('#v90-family input'));await click(button('Save reminder preferences'));
     check(text('#v90-family').includes('Preferences saved'),'owner preferences');
     await click(button('Request renewal help'));check(text('#v90-family').includes('Test request saved'),'help request');width('renewal controls');
@@ -117,6 +123,12 @@ for(const size of [375,390,820,1440]){
   set('#sample','issue');check(text('#label').toLowerCase().includes('person')&&el('#verify').hidden,'already paid escalated');
   set('#sample','info');check(text('#draft').includes('500 MB')&&el('#verify').hidden,'information only');
   set('#sample','own');el('#message').value='Card number';await click(el('#preview'));check(!el('#message').value&&el('#verify').hidden,'private input blocked');width('renewal preview');
+ });
+ await run('test alert destination',async()=>{
+  await go('?account=dashboard&renewalTest=1','in');
+  await wait(()=>el('#v90-family .renewal-phone-tests'));
+  check(text().includes('Renewal alert test only')&&text().includes('Avery Example'),'test tap shows the real schedule without payment');
+  width('test tap');
  });
  await run('family documents',async()=>{
   await go('?account=policies');check(all('details').length===5,'draft count');
