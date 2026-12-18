@@ -17,10 +17,10 @@ class Node{
 const text=n=>[n.textContent,...n.children.map(text)].join(' '),sleep=()=>new Promise(r=>setImmediate(r));
 const id='11111111-1111-4111-a111-111111111111',route='22222222-2222-4222-a222-222222222222';
 const catalog={mode:'simulation_only',agreements:{fixture:'1'},catalog:{digital:7999,companion:{keychain:2999,coin:2999,plaque:2999,dove:4999,cross:4999,heart:4999,praying_hands:5999,family5:10999,family10:19999},premium:{restore:2999,story:4999,setup:7999,video:9999,concierge:null},preservation:1000}};
-async function open(mode,role){
+async function open(mode,role,initialRequests=[]){
  const ids=Object.fromEntries(['app','gate','feedback','gate-message','public-preview','title','description','tabs','retry'].map(k=>[k,new Node('div')]));
  ids.app.hidden=true;ids['public-preview'].hidden=true;
- const profiles=[{id,name:'TEST Example',route,published:false}];let requests=[],calls=[],authChange,fail=false;
+ const profiles=[{id,name:'TEST Example',route,published:false}];let requests=initialRequests,calls=[],authChange,fail=false;
  const client={auth:{getSession:async()=>({data:{session:role==='out'?null:{user:{id}}}}),onAuthStateChange:f=>{authChange=f},signOut:async()=>{authChange('SIGNED_OUT',null)}},rpc:async(name,{op,p})=>{assert.equal(name,"btd_expansion_v100");
   calls.push({op,p});
   if(op==='staff_snapshot'&&role!=='staff')return{error:{message:'Staff only'}};
@@ -39,6 +39,7 @@ async function open(mode,role){
  for(const [mode,pattern] of [['digital',/79\.99/],['companion',/29\.99/],['partner',/wholesale/],['premium',/Photograph restoration/],['personal',/99\.99/]]){
   const o=await open(mode,'out');assert.match(text(o.ids['public-preview']),pattern);assert.equal(o.ids['public-preview'].hidden,false);assert.equal(o.ids.app.hidden,true);assert.equal(o.calls.length,0);
  }
+ const included=await open('history','customer',[{id:'gift-provision',kind:'digital',stage:'digital_ready',amount_cents:null,details:{included_gift:true},route_id:route,memorial_id:id}]);assert.match(text(included.ids.app),/Digital access included with your gift/);assert.doesNotMatch(text(included.ids.app),/\$79\.99|\$120\.00/);
  const outStaff=await open('staff','customer');assert.equal(outStaff.ids.app.hidden,true);assert.match(text(outStaff.ids['gate-message']),/Staff only/);
  const staff=await open('staff','staff');assert.equal(staff.ids.app.hidden,false);assert.match(text(staff.ids.app),/Actual payments: \$0.00/);
  const digital=await open('digital','customer');let app=digital.ids.app;assert.equal(app.hidden,false);let form=app.querySelectorAll('form')[0],inputs=form.querySelectorAll('input');inputs[0].value='TEST Example';inputs[1].checked=inputs[2].checked=true;

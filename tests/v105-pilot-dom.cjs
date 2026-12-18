@@ -17,16 +17,18 @@ function fixture(mode,signed=true,deny=false){
  let rows=[],calls=[],user=signed?{id:'test'}:null,listener=null,printed=[];
  const client={auth:{getSession:async()=>({data:{session:user?{user}:null}}),onAuthStateChange:fn=>{listener=fn},signOut:async()=>{user=null;listener?.('SIGNED_OUT',null)}},rpc:async(name,{op,p})=>{
  assert.equal(name,'btd_christmas_v105');calls.push([op,p]);let data={ok:true};
- if(op==='catalog')data={mode:'simulation_only',agreements:{terms_version:'T',privacy_version:'P',preservation_version:'D',liability_version:'L'}};
+ if(op==='catalog')data={mode:'simulation_only',gift_packages:{digital:7999,signature:12000},agreements:{terms_version:'T',privacy_version:'P',preservation_version:'D',liability_version:'L'}};
  else if(op==='staff_list'&&deny)return {error:{message:'Staff only'}};
  else if(op==='mine'||op==='staff_list')data=rows;
- else if(op==='issue'){rows=[{...gift,state:'reserved'}];data={id:'gift',reference:p.reference,code:secret,cash_cents:7999,actual_charge_cents:0};}
+ else if(op==='issue'){rows=[{...gift,state:'reserved',package:p.package,cash_cents:p.package==='signature'?12000:7999}];data={id:'gift',reference:p.reference,code:secret,package:p.package,cash_cents:p.package==='signature'?12000:7999,actual_charge_cents:0};}
  else if(op==='claim'){if(p.code==='wrong')data={ok:false,message:'Code unavailable for this account.'};else{rows=[{...gift}];data={ok:true,id:'gift'};}}
  else if(op==='answers')rows[0].answers=p.answers;
  else if(op==='grant_help')rows[0].assistance_until='2099-01-01';
  else if(op==='revoke_help')rows[0].assistance_until=null;
  else if(op==='request_upgrade')rows[0].upgrade_state='requested';
  else if(op==='record_upgrade')rows[0].upgrade_state='recorded_test';
+ else if(op==='save_signature_design')rows[0].design=p.design;
+ else if(op==='verify_route')rows[0].upgrade_state='route_verified_test';
  else if(op==='staff_read')data={answers:{q1:'TEST Father'},draft:''};
  else if(op==='staff_draft')rows[0].draft=p.draft;
  else if(op==='accept_draft'){rows[0].draft='';rows[0].draft_revision=null;}
@@ -56,5 +58,12 @@ function fixture(mode,signed=true,deny=false){
  a=fixture('staff');await pause();ins=a.fields('input');ins[0].value='TEST-000001';ins[1].value='fixture@example.invalid';ins[2].checked=true;await a.submit(a.select('form'));assert.match(text(a.nodes.app),/7KMP-4WRC-9T3N/);assert.equal(a.fields('canvas').length,1);
  await a.click('Print rehearsal activation card');assert.equal(a.body.dataset.print,'card','Keep print selection active after nonblocking print');await a.click('Return to reservation');assert.equal(a.body.dataset.print,undefined);await a.click('Print simulated receipt');assert.equal(a.body.dataset.print,'receipt');await a.click('Return to reservation');assert.equal(a.body.dataset.print,undefined);assert.deepEqual(a.printed,['card','receipt']);await a.click('Close and refresh (code disappears)');assert.doesNotMatch(text(a.nodes.app),/7KMP-4WRC/);
  a.setRows([{...gift,assistance_active:true}]);await a.refresh();await a.click('Open authorized questionnaire');assert.match(text(a.nodes.app),/TEST Father/);a.fields('textarea')[0].value='TEST proposed story';await a.click('Send draft for owner review');assert.equal(a.calls.filter(x=>x[0]==='staff_draft').at(-1)[1].draft,'TEST proposed story');
+ // Direct Signature checkout, separate receipt, design and no secondary upgrade.
+ a=fixture('staff');await pause();ins=a.fields('input');ins[0].value='TEST-SIGNATURE-01';ins[1].value='fixture@example.invalid';ins[2].checked=true;const pkg=a.select('select');pkg.value='signature';pkg.onchange();assert.equal(ins[2].checked,false);await a.submit(a.select('form'));assert.equal(a.calls.filter(x=>x[0]==='issue').length,0);ins[2].checked=true;await a.submit(a.select('form'));
+ assert.equal(a.calls.find(x=>x[0]==='issue')[1].package,'signature');const cardPrint=flatten(a.nodes.app).find(x=>x.id==='print-card'),receipt=flatten(a.nodes.app).find(x=>x.id==='print-receipt');assert.match(text(cardPrint),/Signature Memorial/);assert.doesNotMatch(text(cardPrint),/\$|120\.00|receipt/i);assert.match(text(receipt),/Signature Memorial simulated cash amount: \$120\.00/);assert.match(text(receipt),/Remaining package balance \$0\.00/);assert.doesNotMatch(text(receipt),/7KMP|40\.01|79\.99/);
+ await a.click('Print rehearsal activation card');assert.equal(a.body.dataset.print,'card');await a.click('Return to reservation');await a.click('Print simulated receipt');assert.equal(a.body.dataset.print,'receipt');await a.click('Return to reservation');await a.click('Close and refresh (code disappears)');
+ a.setRows([{...gift,package:'signature',upgrade_state:'recorded_test',design:'TEST dove'}]);await a.refresh();assert.match(text(a.nodes.app),/Remaining package balance \$0\.00/);assert.match(text(a.nodes.app),/TEST dove/);assert.equal(a.select('button','Record mock Signature upgrade'),undefined);assert.ok(a.select('button','Verify matching test routes'));
+ a=fixture('family');await pause();a.setRows([{...gift,package:'signature',upgrade_state:'recorded_test'}]);await a.refresh();assert.match(text(a.nodes.app),/no additional package payment/);assert.doesNotMatch(text(a.nodes.app),/\$120|\$79|\$40/);assert.equal(a.select('button','Request custom design'),undefined);const designForm=a.fields('form').find(f=>text(f).includes('Save Signature design'));a.fields('textarea')[0].value='TEST custom cross';await a.submit(designForm);assert.equal(a.calls.at(-2)[0],'save_signature_design');assert.match(text(a.nodes.app),/Fictional Signature design saved/);
+ console.log('PASS direct Signature $120 simulated cash: explicit confirmation, recipient price-free card, private zero-balance receipt, no upgrade button, design and route QA');
  console.log('PASS inline policy return/form retention, short-code display, focused activation and questionnaire feedback, signed-out/denied gates, consent, wrong code, claim, hidden prices, forty optional questions, grants/revocation, design request, one-time card & QR, separate print receipt, staff draft, sign-out clearing');
 })().catch(e=>{console.error(e);process.exitCode=1});

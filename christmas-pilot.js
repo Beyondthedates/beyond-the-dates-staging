@@ -1,4 +1,4 @@
-/* Beyond the Dates · V107 Christmas pilot. Staging only. */
+/* Beyond the Dates · V108 Christmas pilot. Staging only. */
 (() => {
 'use strict';
 const PROJECT='https://onamwjlwahkppkdjfxtt.supabase.co', KEY='sb_publishable_Bc1jsQZQTDa4H4x1ilw0WQ_rJ67YrCv';
@@ -36,6 +36,8 @@ const button=(name,fn,cls='')=>{let b=el('button',name,cls);b.type='button';b.on
 const link=(name,url)=>{let a=el('a',name,'legacy-btn');a.href=url;return a};
 const actions=(...items)=>{let x=el('div',null,'legacy-actions');x.append(...items);return x};
 const route=id=>BASE+'?device='+id;
+const signature=g=>g.package==='signature';
+const money=cents=>'$'+(cents/100).toFixed(2);
 function hide(message){epoch++;sessionUser=null;catalog=null;busy=false;policyReturn=null;$('gift-policies').hidden=true;targets.clear();app.replaceChildren();app.hidden=true;gate.hidden=false;document.body.removeAttribute('data-print');$('gate-message').textContent=message;say('');}
 async function rpc(op,p={}) {
  const token=epoch,uid=sessionUser?.id;
@@ -45,7 +47,7 @@ async function rpc(op,p={}) {
  if(data==null)throw Error('No confirmed server response');
  return data;
 }
-function guarded(fn,near=null){return async()=>{if(busy||!sessionUser)return;const token=epoch;busy=true;const controls=[...app.querySelectorAll('button,input,textarea')].map(x=>[x,x.disabled]);controls.forEach(([x])=>x.disabled=true);say('Saving staging rehearsal…',near);try{await fn(near);}catch(e){if(token===epoch){say(e.message||'Unable to complete request.',near);if(near?.isConnected)focusHere(near);}}finally{if(token===epoch){busy=false;controls.forEach(([x,d])=>{if(x.isConnected)x.disabled=d});}}};}
+function guarded(fn,near=null){return async()=>{if(busy||!sessionUser)return;const token=epoch;busy=true;const controls=[...app.querySelectorAll('button,input,textarea,select')].map(x=>[x,x.disabled]);controls.forEach(([x])=>x.disabled=true);say('Saving staging rehearsal…',near);try{await fn(near);}catch(e){if(token===epoch){say(e.message||'Unable to complete request.',near);if(near?.isConnected)focusHere(near);}}finally{if(token===epoch){busy=false;controls.forEach(([x,d])=>{if(x.isConnected)x.disabled=d});}}};}
 function form(host,caption,handler){const f=el('form',null,'pilot-form');const b=el('button',caption),status=statusNode();b.type='submit';f.onsubmit=e=>{e.preventDefault();guarded(handler,status)()};host.append(f);return {f,b,finish:()=>f.append(b,status)};}
 function makeQr(url){if(!window.BtdQR)throw Error('QR encoder unavailable; do not print yet.');let m=window.BtdQR(url),n=m.length,k=5,c=el('canvas');c.width=c.height=(n+8)*k;c.setAttribute('aria-label','QR code linking to the staging gift activation page');const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';m.forEach((row,y)=>row.forEach((v,x)=>{if(v)ctx.fillRect((x+4)*k,(y+4)*k,k,k)}));return c}
 // Safari on iPad can return from window.print() before the print snapshot is taken.
@@ -57,13 +59,14 @@ function printPart(mode){
 }
 function exitPrint(){document.body.removeAttribute('data-print');}
 function issuedCard(r){
+ const direct=signature(r);
  const sec=card('Reservation confirmed','The private code appears only here. Print the rehearsal card now. If lost before claiming, void it and reserve a different test reference.');
  sec.classList.add('pilot-issued');
  const print=el('div',null,'pilot-print');print.id='print-card';
- const front=el('div',null,'pilot-card pilot-card-front');front.append(el('p','BEYOND THE DATES'),el('h3','A Christmas Gift of Remembrance'),el('p','Digital Legacy · Activation Card'),el('small','Founding customer rehearsal · '+r.reference),el('p','STAGING TEST — NOT A LIVE GIFT','pilot-warn'));
+ const front=el('div',null,'pilot-card pilot-card-front');front.append(el('p','BEYOND THE DATES'),el('h3','A Christmas Gift of Remembrance'),el('p',direct?'Signature Memorial · Activation Card':'Digital Legacy · Activation Card'),el('small','Founding customer rehearsal · '+r.reference),el('p','STAGING TEST — NOT A LIVE GIFT','pilot-warn'));
  const back=el('div',null,'pilot-card pilot-card-back'),qr=makeQr(GIFT),copy=el('div');copy.append(el('p','Scan to activate'),el('p','Sign in to your verified test account. Enter this private code:'),el('div',r.code.match(r.code.length===12?/.{1,4}/g:/.{1,8}/g).join('-'),'pilot-code'),el('p','STAGING TEST ONLY','pilot-warn'));back.append(qr,copy);
  print.append(front,back);const note=el('p','3.5 × 2 inches each side; print at 100% / actual size. The QR contains the activation page only, never the code.','screen-only');print.append(note,button('Print rehearsal activation card',()=>printPart('card')),button('Return to reservation',exitPrint,'pilot-print-return secondary'));
- const receipt=el('div',null,'pilot-print pilot-receipt');receipt.id='print-receipt';receipt.append(el('h3','BEYOND THE DATES · TEST RECEIPT'),el('p','Reference: '+r.reference),el('p','Digital Legacy simulated cash amount: $79.99'),el('p','Actual payment collected: $0.00'),el('p','Signature upgrade credit: $79.99; simulated remaining balance $40.01 when requested.'),el('p','Separate staff receipt — not part of the recipient’s gift card.'),button('Print simulated receipt',()=>printPart('receipt')),button('Return to reservation',exitPrint,'pilot-print-return secondary'));
+ const receipt=el('div',null,'pilot-print pilot-receipt');receipt.id='print-receipt';receipt.append(el('h3','BEYOND THE DATES · TEST RECEIPT'),el('p','Reference: '+r.reference),el('p',(direct?'Signature Memorial':'Digital Legacy')+' simulated cash amount: '+money(r.cash_cents)),el('p','Actual payment collected: $0.00'),el('p',direct?'Paid in full (simulation only) · Digital Legacy included · Custom design fee waived · Remaining package balance $0.00.':'Signature upgrade credit: $79.99; simulated remaining balance $40.01 when requested.'),el('p','Separate staff receipt — not part of the recipient’s gift card.'),button('Print simulated receipt',()=>printPart('receipt')),button('Return to reservation',exitPrint,'pilot-print-return secondary'));
  sec.append(print,receipt,button('Close and refresh (code disappears)',guarded(async()=>{await render();say('Reservation saved. Code is not retrievable.')}),'secondary'));app.replaceChildren(sec);sec.scrollIntoView({block:'start'});
 }
 function claimForm(hidden=false){
@@ -75,10 +78,11 @@ function claimForm(hidden=false){
  const policies=button('Read the draft policies',()=>openPolicies(policies),'secondary');f.append(field('Private activation code',code),field('Fictional memorial name',name),policies,...notices.map(([_,o])=>o.l),ack.l);finish();c.hidden=hidden;app.append(c);return c;
 }
 function familyGift(g){
+ const direct=signature(g);
  const c=card('Your gift · '+g.reference,'Your memorial belongs to you. Only you decide when to publish or share it.');const target={card:c};targets.set(g.id,target);
  c.append(actions(link('Open Family Dashboard','./?account=dashboard&quickStart=1'),link('Open visitor route',route(g.route_id))));
- const u=el('section',null,'legacy-record');target.upgrade=u;u.append(el('h3','Your custom Signature Memorial'),el('p',g.upgrade_state==='none'?'If you wish, share a fictional design idea. We can develop the custom keepsake separately; your existing memorial and preservation account remain intact.':'Request status: '+g.upgrade_state.replaceAll('_',' '),'pilot-state'));
- if(['none','requested'].includes(g.upgrade_state)){const notes=area(g.design,2000);const {f,finish}=form(u,'Request custom design',async()=>{await rpc('request_upgrade',{id:g.id,design:notes.value});await renderAt(g.id,'upgrade','Fictional design request saved. No payment collected.')});f.append(field('Optional design notes',notes));finish();}
+ const u=el('section',null,'legacy-record');target.upgrade=u;u.append(el('h3','Your custom Signature Memorial'),el('p',direct?'Your Signature gift includes your digital memorial and personalized keepsake; no additional package payment or custom design fee. '+(g.upgrade_state==='route_verified_test'?'Test routes verified.':'Share optional fictional design ideas below.'):g.upgrade_state==='none'?'If you wish, share a fictional design idea. We can develop the custom keepsake separately; your existing memorial and preservation account remain intact.':'Request status: '+g.upgrade_state.replaceAll('_',' '),'pilot-state'));
+ if(direct?g.upgrade_state==='recorded_test':['none','requested'].includes(g.upgrade_state)){const notes=area(g.design,2000);const {f,finish}=form(u,direct?'Save Signature design':'Request custom design',async()=>{await rpc(direct?'save_signature_design':'request_upgrade',{id:g.id,design:notes.value});await renderAt(g.id,'upgrade',direct?'Fictional Signature design saved. No additional payment required.':'Fictional design request saved. No payment collected.')});f.append(field('Optional design notes',notes));finish();}
  c.append(u);
  const q=el('section',null,'legacy-record');target.questionnaire=q;q.append(el('h3','Remembering your father'),el('p','Every question is optional. Use fictional answers only in staging. You can return to edit them later. Your answers stay private unless you explicitly authorize the staff member who reserved your gift.'));
  const {f,finish}=form(q,'Save questionnaire',async status=>{let answers={};for(const [key,x] of fields){if(x.value.trim())answers[key]=x.value.trim();}await rpc('answers',{id:g.id,answers});say('Questionnaire saved privately.',status);focusHere(status);});let fields=[],i=0;
@@ -91,9 +95,11 @@ function familyGift(g){
  c.append(h);app.append(c);
 }
 function staffGift(g){
- const c=card(g.reference+' · '+g.state,'Simulated cash only. Digital $79.99 · Actual charges $0.00.');targets.set(g.id,{card:c});const staffStatus=statusNode();c.append(staffStatus);c.append(el('p','Signature upgrade: '+g.upgrade_state.replaceAll('_',' ')+' · Recorded test balance $'+(g.upgrade_cents/100).toFixed(2)));
+ const direct=signature(g);
+ const c=card(g.reference+' · '+g.state,'Simulated cash only. '+(direct?'Signature Memorial $120.00':'Digital Legacy $79.99')+' · Actual charges $0.00.');targets.set(g.id,{card:c});const staffStatus=statusNode();c.append(staffStatus);c.append(el('p',direct?(g.state==='void'?'Reservation voided — no live cash collected.':'Signature gift · Full simulated cash purchase · Remaining package balance $0.00 · '+(g.state==='reserved'?'Awaiting activation':g.upgrade_state==='route_verified_test'?'Route verified test':'Physical QA pending')):'Signature upgrade: '+g.upgrade_state.replaceAll('_',' ')+' · Recorded test balance '+money(g.upgrade_cents)));
+ if(direct&&g.state==='claimed')c.append(el('p','Design: '+(g.design||'Not provided yet')));
  if(g.state==='reserved')c.append(button('Void unused code',guarded(async()=>{if(!window.confirm('Void this unused rehearsal code? It cannot be claimed.'))return;await rpc('void',{id:g.id});await renderAt(g.id,'card','Unused code voided.');},staffStatus),'secondary'));
- if(g.upgrade_state==='requested'){const a=checkbox('I confirm the simulated $40.01 cash upgrade record; no real payment.');c.append(el('p','Design: '+g.design),a.l,button('Record mock Signature upgrade',guarded(async()=>{if(!a.x.checked)throw Error('Confirm simulation only.');await rpc('record_upgrade',{id:g.id,ack:true});await renderAt(g.id,'card','Upgrade recorded. Existing route retained.');},staffStatus)));}
+ if(!direct&&g.upgrade_state==='requested'){const a=checkbox('I confirm the simulated $40.01 cash upgrade record; no real payment.');c.append(el('p','Design: '+g.design),a.l,button('Record mock Signature upgrade',guarded(async()=>{if(!a.x.checked)throw Error('Confirm simulation only.');await rpc('record_upgrade',{id:g.id,ack:true});await renderAt(g.id,'card','Upgrade recorded. Existing route retained.');},staffStatus)));}
  if(g.upgrade_state==='recorded_test'&&g.route_id){const sn=input(),nfc=input(),qr=input(),qa=checkbox('I confirm both readback routes match and the fictional physical QA is complete.');sn.placeholder='TEST-DOVE-001';c.append(el('p','Expected NFC / QR URL: '+route(g.route_id)),field('TEST serial',sn),field('NFC readback',nfc),field('QR readback',qr),qa.l,button('Verify matching test routes',guarded(async()=>{await rpc('verify_route',{id:g.id,serial:sn.value.trim().toUpperCase(),nfc:nfc.value.trim(),qr:qr.value.trim(),qa:qa.x.checked});await renderAt(g.id,'card','Simulated route QA recorded.');},staffStatus)));}
  if(g.assistance_active){const host=el('div',null,'legacy-record');host.append(el('h3','Authorized assistance'),el('p','Read only the opted-in fictional questionnaire and propose a draft. Each read and write is audited.'));host.append(button('Open authorized questionnaire',guarded(async()=>{const r=await rpc('staff_read',{id:g.id});host.replaceChildren(el('h3','Fictional questionnaire'));for(let i=0;i<prompts.length;i++){const v=r.answers?.['q'+(i+1)];if(v){host.append(el('strong',prompts[i]),el('p',v,'pilot-draft'));}}let draft=area(r.draft,12000);draft.rows=8;host.append(field('Propose a private life story draft',draft),button('Send draft for owner review',guarded(async()=>{await rpc('staff_draft',{id:g.id,draft:draft.value});await renderAt(g.id,'card','Draft saved for owner review. No memorial was edited or published.');},staffStatus)));say('Authorized questionnaire opened.',staffStatus);focusHere(host);},staffStatus)));c.append(host);}
  app.append(c);
@@ -101,8 +107,10 @@ function staffGift(g){
 function issueForm(){
  const c=card('Reserve a rehearsal gift','Create a one-time code bound to the intended verified test account. The code is displayed once, never included in the QR URL. No live customer should be enrolled here.');
  const ref=input('text','TEST-000001'),email=input('email');ref.required=email.required=true;ref.maxLength=55;email.maxLength=254;email.autocomplete='off';
- const a=checkbox('Record a simulated $79.99 cash order only. I will use a fictional memorial and authorized test account.');
- const {f,finish}=form(c,'Reserve test activation code',async()=>{if(!a.x.checked)throw Error('Confirm rehearsal first.');if(!window.BtdQR)throw Error('QR encoder unavailable. Retry before reserving.');const r=await rpc('issue',{reference:ref.value,email:email.value,ack:true});email.value='';ref.value='';issuedCard(r);say('Test gift reserved; code displayed once. No payment collected.');});f.append(field('Unique TEST reference',ref),field('Intended verified test account email',email),a.l);finish();app.append(c);
+ const pkg=el('select');for(const [value,label] of [['digital','Digital Legacy — $79.99'],['signature','Signature Memorial — $120.00 (includes Digital Legacy)']]){const option=el('option',label);option.value=value;pkg.append(option)}pkg.value='digital';
+ const summary=el('p','Digital Legacy: $79.99 simulated cash.','pilot-state');const a=checkbox('I confirm the selected amount is simulated cash only. I will use a fictional memorial and authorized test account.');
+ pkg.onchange=()=>{a.x.checked=false;summary.textContent=pkg.value==='signature'?'Signature Memorial: $120.00 simulated cash; no upgrade balance or custom design fee.':'Digital Legacy: $79.99 simulated cash.';};
+ const {f,finish}=form(c,'Reserve test activation code',async()=>{if(!a.x.checked)throw Error('Confirm rehearsal first.');if(!window.BtdQR)throw Error('QR encoder unavailable. Retry before reserving.');const selected=pkg.value,expected=catalog.gift_packages?.[selected];if(expected!==(selected==='signature'?12000:7999))throw Error('Gift package unavailable; refresh before reserving.');const r=await rpc('issue',{reference:ref.value,email:email.value,package:selected,ack:true});if(r.package!==selected||r.cash_cents!==expected||r.actual_charge_cents!==0)throw Error('Unexpected reservation details. Refresh to review and void this reservation before retrying.');email.value='';ref.value='';issuedCard(r);say('Test gift reserved; code displayed once. No payment collected.');});f.append(field('Unique TEST reference',ref),field('Intended verified test account email',email),field('Gift package',pkg),summary,a.l);finish();app.append(c);
 }
 async function render(){
  const records=await rpc(staff?'staff_list':'mine');exitPrint();targets.clear();app.replaceChildren();
