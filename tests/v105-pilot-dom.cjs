@@ -6,7 +6,7 @@ class Node{
  append(...n){this.children.push(...n)} prepend(...n){this.children.unshift(...n)}
  replaceChildren(...n){for(const c of this.children)c.isConnected=false;this.children=[];this.textContent='';this.append(...n)}
  querySelectorAll(s){return this.children.flatMap(n=>[...(s.split(',').includes(n.tagName)?[n]:[]),...n.querySelectorAll(s)])}
- setAttribute(k,v){this.attrs[k]=v} removeAttribute(k){delete this.attrs[k];delete this.dataset[k];}
+ setAttribute(k,v){this.attrs[k]=v} removeAttribute(k){delete this.attrs[k];if(k.startsWith('data-'))delete this.dataset[k.slice(5)];}
  scrollIntoView(){} getContext(){return{fillRect(){}}}
 }
 const flatten=n=>[n,...n.children.flatMap(flatten)],text=n=>flatten(n).map(x=>x.textContent).join(' '),pause=()=>new Promise(r=>setTimeout(r,5));
@@ -40,7 +40,7 @@ function fixture(mode,signed=true,deny=false){
  const fields=tag=>flatten(nodes.app).filter(x=>x.tagName===tag);
  const submit=async f=>{f.onsubmit({preventDefault(){}});await pause();await pause();};
  const click=async(name)=>{const b=select('button',name);assert.ok(b,'Missing button '+name);await b.onclick();await pause()};
- return {nodes,calls,select,fields,submit,click,printed,sessionChange:()=>{user=null;listener('SIGNED_OUT',null);},setRows:r=>{rows=r},refresh:async()=>{await nodes.retry.onclick();await pause()}};
+ return {body,nodes,calls,select,fields,submit,click,printed,sessionChange:()=>{user=null;listener('SIGNED_OUT',null);},setRows:r=>{rows=r},refresh:async()=>{await nodes.retry.onclick();await pause()}};
 }
 (async()=>{
  let a=fixture('family',false);await pause();assert.equal(a.nodes.app.hidden,true);assert.match(text(a.nodes['gate-message']),/Sign in with a verified/);assert.equal(a.calls.length,0);
@@ -54,7 +54,7 @@ function fixture(mode,signed=true,deny=false){
  let upgrade=a.fields('form').find(f=>text(f).includes('Request custom design'));await a.submit(upgrade);assert.match(text(a.nodes.app),/Request status: requested/);
  a.sessionChange();assert.equal(a.nodes.app.hidden,true);assert.equal(a.nodes.app.children.length,0);
  a=fixture('staff');await pause();ins=a.fields('input');ins[0].value='TEST-000001';ins[1].value='fixture@example.invalid';ins[2].checked=true;await a.submit(a.select('form'));assert.match(text(a.nodes.app),/01234567-89ABCDEF-01234567-89ABCDEF/);assert.equal(a.fields('canvas').length,1);
- await a.click('Print rehearsal activation card');await a.click('Print simulated receipt');assert.deepEqual(a.printed,['card','receipt']);await a.click('Close and refresh (code disappears)');assert.doesNotMatch(text(a.nodes.app),/01234567-89ABCDEF/);
+ await a.click('Print rehearsal activation card');assert.equal(a.body.dataset.print,'card','Keep print selection active after nonblocking print');await a.click('Return to reservation');assert.equal(a.body.dataset.print,undefined);await a.click('Print simulated receipt');assert.equal(a.body.dataset.print,'receipt');await a.click('Return to reservation');assert.equal(a.body.dataset.print,undefined);assert.deepEqual(a.printed,['card','receipt']);await a.click('Close and refresh (code disappears)');assert.doesNotMatch(text(a.nodes.app),/01234567-89ABCDEF/);
  a.setRows([{...gift,assistance_active:true}]);await a.refresh();await a.click('Open authorized questionnaire');assert.match(text(a.nodes.app),/TEST Father/);a.fields('textarea')[0].value='TEST proposed story';await a.click('Send draft for owner review');assert.equal(a.calls.filter(x=>x[0]==='staff_draft').at(-1)[1].draft,'TEST proposed story');
  console.log('PASS signed-out/denied gates, consent, wrong code, claim, hidden prices, forty optional questions, grants/revocation, design request, one-time card & QR, separate print receipt, staff draft, sign-out clearing');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -40,15 +40,22 @@ async function rpc(op,p={}) {
 function guarded(fn){return async()=>{if(busy||!sessionUser)return;const token=epoch;busy=true;const controls=[...app.querySelectorAll('button,input,textarea')].map(x=>[x,x.disabled]);controls.forEach(([x])=>x.disabled=true);say('Saving staging rehearsal…');try{await fn();}catch(e){if(token===epoch)say(e.message||'Unable to complete request.');}finally{if(token===epoch){busy=false;controls.forEach(([x,d])=>{if(x.isConnected)x.disabled=d});}}};}
 function form(host,caption,handler){const f=el('form',null,'pilot-form');const b=el('button',caption);b.type='submit';f.onsubmit=e=>{e.preventDefault();guarded(handler)()};host.append(f);return {f,b,finish:()=>f.append(b)};}
 function makeQr(url){if(!window.BtdQR)throw Error('QR encoder unavailable; do not print yet.');let m=window.BtdQR(url),n=m.length,k=5,c=el('canvas');c.width=c.height=(n+8)*k;c.setAttribute('aria-label','QR code linking to the staging gift activation page');const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';m.forEach((row,y)=>row.forEach((v,x)=>{if(v)ctx.fillRect((x+4)*k,(y+4)*k,k,k)}));return c}
-function printPart(mode){document.body.dataset.print=mode;try{window.print()}finally{document.body.removeAttribute('data-print')}}
+// Safari on iPad can return from window.print() before the print snapshot is taken.
+ // Keep the selected view isolated on screen and in print until the operator explicitly returns.
+function printPart(mode){
+ if(mode!=='card'&&mode!=='receipt')return;
+ document.body.dataset.print=mode;
+ window.print();
+}
+function exitPrint(){document.body.removeAttribute('data-print');}
 function issuedCard(r){
  const sec=card('Reservation confirmed','The private code appears only here. Print the rehearsal card now. If lost before claiming, void it and reserve a different test reference.');
  sec.classList.add('pilot-issued');
  const print=el('div',null,'pilot-print');print.id='print-card';
  const front=el('div',null,'pilot-card pilot-card-front');front.append(el('p','BEYOND THE DATES'),el('h3','A Christmas Gift of Remembrance'),el('p','Digital Legacy · Activation Card'),el('small','Founding customer rehearsal · '+r.reference),el('p','STAGING TEST — NOT A LIVE GIFT','pilot-warn'));
  const back=el('div',null,'pilot-card pilot-card-back'),qr=makeQr(GIFT),copy=el('div');copy.append(el('p','Scan to activate'),el('p','Sign in to your verified test account. Enter this private code:'),el('div',r.code.match(/.{1,8}/g).join('-'),'pilot-code'),el('p','STAGING TEST ONLY','pilot-warn'));back.append(qr,copy);
- print.append(front,back);const note=el('p','3.5 × 2 inches each side; print at 100% / actual size. The QR contains the activation page only, never the code.','screen-only');print.append(note,button('Print rehearsal activation card',()=>printPart('card')));
- const receipt=el('div',null,'pilot-print pilot-receipt');receipt.id='print-receipt';receipt.append(el('h3','BEYOND THE DATES · TEST RECEIPT'),el('p','Reference: '+r.reference),el('p','Digital Legacy simulated cash amount: $79.99'),el('p','Actual payment collected: $0.00'),el('p','Signature upgrade credit: $79.99; simulated remaining balance $40.01 when requested.'),el('p','Separate staff receipt — not part of the recipient’s gift card.'),button('Print simulated receipt',()=>printPart('receipt')));
+ print.append(front,back);const note=el('p','3.5 × 2 inches each side; print at 100% / actual size. The QR contains the activation page only, never the code.','screen-only');print.append(note,button('Print rehearsal activation card',()=>printPart('card')),button('Return to reservation',exitPrint,'pilot-print-return secondary'));
+ const receipt=el('div',null,'pilot-print pilot-receipt');receipt.id='print-receipt';receipt.append(el('h3','BEYOND THE DATES · TEST RECEIPT'),el('p','Reference: '+r.reference),el('p','Digital Legacy simulated cash amount: $79.99'),el('p','Actual payment collected: $0.00'),el('p','Signature upgrade credit: $79.99; simulated remaining balance $40.01 when requested.'),el('p','Separate staff receipt — not part of the recipient’s gift card.'),button('Print simulated receipt',()=>printPart('receipt')),button('Return to reservation',exitPrint,'pilot-print-return secondary'));
  sec.append(print,receipt,button('Close and refresh (code disappears)',guarded(async()=>{await render();say('Reservation saved. Code is not retrievable.')}),'secondary'));app.replaceChildren(sec);sec.scrollIntoView({block:'start'});
 }
 function claimForm(){
@@ -90,7 +97,7 @@ function issueForm(){
  const {f,finish}=form(c,'Reserve test activation code',async()=>{if(!a.x.checked)throw Error('Confirm rehearsal first.');if(!window.BtdQR)throw Error('QR encoder unavailable. Retry before reserving.');const r=await rpc('issue',{reference:ref.value,email:email.value,ack:true});email.value='';ref.value='';issuedCard(r);say('Test gift reserved; code displayed once. No payment collected.');});f.append(field('Unique TEST reference',ref),field('Intended verified test account email',email),a.l);finish();app.append(c);
 }
 async function render(){
- const records=await rpc(staff?'staff_list':'mine');app.replaceChildren();
+ const records=await rpc(staff?'staff_list':'mine');exitPrint();app.replaceChildren();
  app.append(actions(el('span','Verified staging session'),button('Sign out',async()=>{hide('Signing out…');await client.auth.signOut({scope:'local'});hide('Signed out.');},'secondary')));
  if(staff){issueForm();for(const g of records)staffGift(g);if(!records.length)app.append(card('No rehearsal gifts reserved yet'));}
  else{claimForm();for(const g of records)familyGift(g);}
