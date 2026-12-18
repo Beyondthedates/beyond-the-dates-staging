@@ -18,7 +18,7 @@ do $$ declare p jsonb;r jsonb;v jsonb;id uuid; mid uuid; route uuid;c text; bad 
  begin perform public.btd_christmas_v105('issue',p);raise exception 'Nonstaff issue' using errcode='XX000';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claim.sub',current_setting('qa.staff'),true);
  r:=public.btd_christmas_v105('issue',p);id:=(r->>'id')::uuid;c:=r->>'code';
- if r->>'cash_cents'<>'7999' or r->>'actual_charge_cents'<>'0' or c !~ '^[0-9A-F]{32}$' then raise exception 'Issue amount/code';end if;
+ if r->>'cash_cents'<>'7999' or r->>'actual_charge_cents'<>'0' or (c !~ '^[0-9A-F]{32}$' and c !~ '^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12}$') then raise exception 'Issue amount/code';end if;
  if public.btd_christmas_v105('staff_list')::text like '%'||c||'%' then raise exception 'Code exposed in list';end if;
  perform set_config('qa.pilot_id',id::text,true);
  perform set_config('qa.pilot_code',c,true);

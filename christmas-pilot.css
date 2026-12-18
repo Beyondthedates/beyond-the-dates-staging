@@ -16,3 +16,6 @@ body[data-print]>*:not(main),body[data-print] main>*:not(#app),body[data-print] 
  body[data-print] #print-card .pilot-card{max-width:none!important;break-inside:avoid;page-break-inside:avoid}
  body[data-print] #print-card .pilot-card canvas{margin:0!important}
 }
+
+/* V107 inline, accessible policy review and action confirmations. */
+.pilot-inline-status:empty{display:none}.pilot-inline-status:not(:empty){background:#f2e6cb;border-left:4px solid #92713d;padding:12px;margin:10px 0;color:#30291f;scroll-margin-top:16px}.pilot-policy details{border-bottom:1px solid #c9b58f;padding:14px 0}.pilot-policy summary{cursor:pointer;min-height:44px;font-weight:600;color:#705023}.pilot-policy .agreement-copy{padding:10px 0}.pilot-policy .gift-policy-back{margin:10px 0}.pilot-policy h3{margin-top:10px}
