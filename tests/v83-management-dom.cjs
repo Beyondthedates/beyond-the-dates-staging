@@ -18,5 +18,18 @@ run('window.failWrite=true');await financeForm.onsubmit({preventDefault(){}});as
 await all(ids.content,'button').find(b=>b.textContent==='Export order accounting CSV').click();assert.match(await download.text(),/Actual charged cents/);assert.match(run('csvEscape("=1+1")'),/^"'=/);
 for(const [tab,heading] of [['Customers & support','Fictional customers & purchase history'],['Preservation & continuity','Annual preservation'],['Security & recovery','Owner security checks'],['Launch readiness','Staging readiness']]){await run('show('+JSON.stringify(tab)+')');assert.match(textOf(ids.content),new RegExp(heading));assert(ids.heading.focused&&ids.heading.scrolled);console.log('PASS draw and navigation: '+tab)}
 const selection=all(ids.content,'select')[0];selection.value='11111111-1111-4111-a111-111111111111';await all(ids.content,'button').find(b=>b.textContent==='Preview server quote').click();assert.match(textOf(ids.content),/Training quote only/);assert.equal(run('window.calls.find(x=>x.action==="quote_preview").p.order_id'),'11111111-1111-4111-a111-111111111111');
+// V109 staff multiyear quote, confirmation reset, exact payload, and retry behavior.
+await run('show("Preservation & continuity")');
+const pick=all(ids.content,'select').find(x=>x.id==='v90-pick');
+assert(pick);pick.value='33333333-3333-4333-a333-333333333333';pick.onchange();
+const cashForm=all(ids.content,'form').find(f=>all(f,'select').some(x=>x.children.some(o=>o.value==='cash')));
+assert(cashForm);const action=all(cashForm,'select')[0];action.value='cash';action.onchange();
+const years=all(cashForm,'select')[1];assert.equal(years.children.length,10);assert.equal(years.value,'1');
+const confirmed=all(cashForm,'input').find(x=>x.type==='checkbox');confirmed.checked=true;
+years.value='10';years.onchange();assert.equal(confirmed.checked,false);assert.match(textOf(cashForm),/\$100\.00/);
+confirmed.checked=true;run('window.failWrite=true');await cashForm.onsubmit({preventDefault(){}});assert.match(ids.status.textContent,/Mock server rejection/);
+await cashForm.onsubmit({preventDefault(){}});const cashWrites=run('window.calls.filter(x=>x.api==="btd90_preservation"&&x.action==="cash")');
+assert.equal(cashWrites.length,2);assert.equal(cashWrites[0].p.id,cashWrites[1].p.id);assert.equal(cashWrites[1].p.years,10);assert.equal(cashWrites[1].p.expected_total_cents,10000);assert.equal(cashWrites[1].p.expected_cents,1000);assert.equal(cashWrites[1].p.acknowledged,true);
+console.log('PASS V109 1–10 year selection, ten-year total, confirmation reset and retry payload');
 await ids.logout.onclick();assert(ids.app.hidden);assert.equal(ids.content.children.length,0);console.log('PASS simulated DOM: sign-in gate, 5 tabs, write rejection retains values, retry ID, CSV formula neutralization and export, quote rehearsal, focus/scroll, sign-out');
 })().catch(e=>{console.error(e);process.exit(1)});

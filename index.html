@@ -1144,7 +1144,7 @@ article.public43 .v49-corner{background-image:url("data:image/svg+xml,%3Csvg%20x
               for(const a of show){
                 const card=node('article');card.style.cssText='border-top:1px solid #cdb993;margin-top:16px;padding-top:14px;overflow-wrap:anywhere';
                 const days=Math.abs(a.days_left),when=days===0?'Due today':(a.days_left>0?'Due in ':'')+days+(days===1?' day':' days')+(a.days_left<0?' overdue':'');
-                card.append(node('h3',a.name),node('strong',amount(a.annual_cents)+' per year · '+day(a.due_on)),node('p',when+' · '+a.plan_code.replace('500MB','500 MB')+' shared by '+a.devices+(a.devices===1?' keepsake':' keepsakes')));
+                card.append(node('h3',a.name),node('strong',amount(a.annual_cents)+' per year · Next renewal '+day(a.due_on)),node('p',when+' · '+a.plan_code.replace('500MB','500 MB')+' shared by '+a.devices+(a.devices===1?' keepsake':' keepsakes')));
                 const paused=a.state==='uploads_paused';
                 if(paused)card.append(node('strong','Your Beyond the Dates memorial has been temporarily suspended.'),node('p','Your memories are safe. Public viewing and uploads are paused. You can still download a backup. Renewal restores your previous sharing settings.'));
                 else if(a.days_left<=0)card.append(node('p',(a.grace_until===new Date().toLocaleDateString('sv-SE',{timeZone:'America/Chicago'})?'Today is your last day of grace. ':'')+'Public viewing and uploads pause after '+day(a.grace_until)+' unless you renew. Your memories will be preserved.'));
@@ -1155,7 +1155,7 @@ article.public43 .v49-corner{background-image:url("data:image/svg+xml,%3Csvg%20x
                 if(!brief){
                   card.append(node('p','Support reference · Family '+a.id.slice(0,8)));
                   const more=node('details'),form=node('form');
-                  more.append(node('summary','Reminder preferences and past renewals'),node('p','Preview notices 30 and 7 days before renewal, on the due date, then 14, 30 and 90 days afterward, with a suspension notice the following day if still unpaid. Email and push are simulated here. No messages leave staging.'));
+                  more.append(node('summary','Reminder preferences and past renewals'),node('p','Prepaid years extend your next renewal date. Preview notices begin 30 days before that date, again 7 days before and on the due date, then 14, 30 and 90 days afterward, with a suspension notice the following day if still unpaid. Email and push are simulated here. No messages leave staging.'));
                   const opt=(name,value)=>{const label=node('label'),c=node('input');c.type='checkbox';c.checked=!!value;c.style.cssText='width:21px;height:21px;margin:0 9px 0 0;accent-color:#795925';label.style.cssText='display:flex;align-items:center;min-height:44px';label.append(c,document.createTextNode(name));form.append(label);return c};
                   const email=opt('Preview email reminders',a.email),push=opt('Preview push reminders',a.push);
                   const submit=node('button','Save reminder preferences','btn'),note=node('p','');submit.type='submit';note.setAttribute('role','status');form.append(submit,note);
@@ -1193,7 +1193,7 @@ article.public43 .v49-corner{background-image:url("data:image/svg+xml,%3Csvg%20x
                     card.append(ask)
                   }
                   if(!a.history.length)more.append(node('p','No renewals recorded yet.'));
-                  for(const h of a.history)more.append(node('p',new Date(h.date).toLocaleDateString('en-US')+' · '+(h.kind==='waive'?'One year waived':h.kind==='extend'?'Grace period extended':'Renewal rehearsal · '+amount(h.amount_cents))+' · Renewal date '+day(h.next_due)));
+                  for(const h of a.history)more.append(node('p',new Date(h.date).toLocaleDateString('en-US')+' · '+(h.kind==='waive'?'One year waived':h.kind==='extend'?'Grace period extended':(h.payment_years>1?h.payment_years+'-year preservation rehearsal':'Renewal rehearsal')+' · '+amount(h.amount_cents))+' · Renewal date '+day(h.next_due)));
                   card.append(more);
                   window.btdRenewalTests?.(card,a.id,supabaseClient,current);
                 }
