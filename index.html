@@ -1148,9 +1148,9 @@ article.public43 .v49-corner{background-image:url("data:image/svg+xml,%3Csvg%20x
                 const paused=a.state==='uploads_paused';
                 if(paused)card.append(node('strong','Your Beyond the Dates memorial has been temporarily suspended.'),node('p','Your memories are safe. Public viewing and uploads are paused. You can still download a backup. Renewal restores your previous sharing settings.'));
                 else if(a.days_left<=0)card.append(node('p',(a.grace_until===new Date().toLocaleDateString('sv-SE',{timeZone:'America/Chicago'})?'Today is your last day of grace. ':'')+'Public viewing and uploads pause after '+day(a.grace_until)+' unless you renew. Your memories will be preserved.'));
-                if(a.days_left<=30){
-                  const help=node('a','beyondthedates.life@gmail.com');help.href='mailto:beyondthedates.life@gmail.com?subject=Preservation%20help';help.style.cssText='overflow-wrap:anywhere;color:inherit;text-decoration:underline';
-                  const contact=node('p','Need help? Email ');contact.append(help,document.createTextNode('. Never send payment details by email.'));card.append(contact);
+                if(!brief||a.days_left<=30){
+                  const help=node('a',paused?'Reactivate memorial':'Review renewal or prepay years','btn');help.href='renewal-support.html?version=114';
+                  const contact=node('p','Manage preservation securely. No money or email leaves staging.');card.append(help,contact);
                 }
                 if(!brief){
                   card.append(node('p','Support reference · Family '+a.id.slice(0,8)));
@@ -1171,27 +1171,7 @@ article.public43 .v49-corner{background-image:url("data:image/svg+xml,%3Csvg%20x
                     finally{submit.disabled=email.disabled=push.disabled=false}
                   };
                   more.append(form,node('h4','Renewal history'));
-                  if(a.days_left<=30){
-                    const ask=node('form'),route=node('select'),info=node('input'),lbl=node('label','How would you like help? '),optin=node('label'),save=node('button',a.request?'Update test request':'Request renewal help','btn'),note=node('p','');
-                    ask.id='support-'+a.id;info.type='checkbox';info.checked=!!a.request?.autopay_info;
-                    info.style.cssText='width:20px;height:20px;margin:0 9px 0 0;vertical-align:middle';
-                    optin.append(info,document.createTextNode('Tell me about optional automatic renewals.'));
-                    for(const [v,n] of [['email','Email a secure link'],['phone','Help by phone']]){const o=node('option',n);o.value=v;route.append(o)}
-                    route.value=a.request?.route||'email';lbl.append(route);note.setAttribute('role','status');
-                    ask.append(node('h4',paused?'Reactivate this memorial':'Renewal help'),node('p','This saves a staging request only. No one will contact you, take payment or enroll you in automatic renewal.'),lbl,optin,node('br'),save,note);
-                    ask.onsubmit=async e=>{
-                      e.preventDefault();if(save.disabled||!current())return;
-                      save.disabled=route.disabled=info.disabled=true;note.textContent='Saving…';
-                      try{
-                        const rows=await read('request_support',{cycle_id:a.id,expected_due_on:a.due_on,route:route.value,autopay_info:info.checked});
-                        const reply=rows.find(r=>r.id===a.id)?.request;
-                        if(reply?.route!==route.value||reply?.autopay_info!==info.checked)throw Error();
-                        if(current()){note.textContent='Test request saved. No payment or message was sent.';save.textContent='Update test request'}
-                      }catch{if(current())note.textContent='Unable to save this request. Refresh your schedule and try again.'}
-                      finally{save.disabled=route.disabled=info.disabled=false}
-                    };
-                    card.append(ask)
-                  }
+                  if(a.request)card.append(node('p','Previous renewal-help rehearsal: '+a.request.test_state.replaceAll('_',' ')+'. Historical request retained. Use the secure renewal page for new requests.'));
                   if(!a.history.length)more.append(node('p','No renewals recorded yet.'));
                   for(const h of a.history)more.append(node('p',new Date(h.date).toLocaleDateString('en-US')+' · '+(h.kind==='waive'?'One year waived':h.kind==='extend'?'Grace period extended':(h.payment_years>1?h.payment_years+'-year preservation rehearsal':'Renewal rehearsal')+' · '+amount(h.amount_cents))+' · Renewal date '+day(h.next_due)));
                   card.append(more);

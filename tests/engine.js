@@ -44,7 +44,7 @@ async function tabs(p,selector,n){
     check(tests.innerText.includes('Home Screen on your iPhone'),'desktop cannot send the phone test');
     await click(el('#v90-family input'));await click(button('Save reminder preferences'));
     check(text('#v90-family').includes('Preferences saved'),'owner preferences');
-    await click(button('Request renewal help'));check(text('#v90-family').includes('Test request saved'),'help request');width('renewal controls');
+    check([...el('#v90-family').querySelectorAll('a')].some(a=>a.getAttribute('href')?.includes('renewal-support.html')),'secure renewal help link');width('renewal controls');
    }
    if(name==='Preservation & continuity'){
     check(text().includes('Daily schedule active')&&text().includes('Family 33333333'),'scheduler health');

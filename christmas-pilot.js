@@ -1,16 +1,16 @@
-/* Beyond the Dates · V108 Christmas pilot. Staging only. */
+/* Beyond the Dates · V114 Christmas pilot. Staging only. */
 (() => {
 'use strict';
 const PROJECT='https://onamwjlwahkppkdjfxtt.supabase.co', KEY='sb_publishable_Bc1jsQZQTDa4H4x1ilw0WQ_rJ67YrCv';
 const BASE='https://beyondthedates.github.io/beyond-the-dates-staging/', GIFT=BASE+'christmas-pilot.html';
 const staff=new URLSearchParams(location.search).get('mode')==='staff';
 const groups=[
- ['About your father',['What was his full name?','Did he have a nickname?','When and where was he born?','When did he pass away?','Where did he grow up?','Where did he spend most of his life?']],
- ['Family and relationships',['What were his parents’ names?','Did he have brothers or sisters?','Who was his spouse?','What were his children’s names?','Did he have grandchildren or great-grandchildren?','Who else held a special place in his life?']],
- ['His life story',['What did he do for a living?','Did he serve in the military or a community organization?','What accomplishments was he proudest of?','What were his favorite hobbies or activities?','What was important to him?','Did he have a favorite Bible verse, saying, song or quotation?','What were important milestones in his life?']],
- ['Remembering who he was',['How would you describe his personality?','What always made him smile?','What is your favorite memory of him?','Was there something he always said?','What is the most important lesson he taught you?','What made him special to family and friends?','What should future generations know about him?','If you could tell him one more thing, what would it be?']],
- ['His final resting place',['What is the name of the cemetery?','Where is the cemetery located?','Do you know his burial plot or section?','Would you like his resting place displayed?']],
- ['Designing his Signature Memorial',['Is there a symbol, object or design that reminds you of him?','Did he have a favorite hobby, profession, animal or religious symbol?','Do you have a preferred color or finish?','Is there a particular design you would like?','Anything else you would like incorporated?']],
+ ['About your loved one',['What was their full name?','Did they have a nickname?','When and where were they born?','When did they pass away?','Where did they grow up?','Where did they spend most of their life?']],
+ ['Family and relationships',['What were their parents’ names?','Did they have brothers or sisters?','Who was their spouse?','What were their children’s names?','Did they have grandchildren or great-grandchildren?','Who else held a special place in their life?']],
+ ['Their life story',['What did they do for a living?','Did they serve in the military or a community organization?','What accomplishments were they proudest of?','What were their favorite hobbies or activities?','What was important to them?','Did they have a favorite Bible verse, saying, song or quotation?','What were important milestones in their life?']],
+ ['Remembering who they were',['How would you describe their personality?','What always made them smile?','What is your favorite memory of them?','Was there something they always said?','What is the most important lesson they taught you?','What made them special to family and friends?','What should future generations know about them?','If you could tell them one more thing, what would it be?']],
+ ['Final resting place',['What is the name of the cemetery?','Where is the cemetery located?','Do you know their burial plot or section?','Would you like their resting place displayed?']],
+ ['Designing the Signature Memorial',['Is there a symbol, object or design that reminds you of them?','Did they have a favorite hobby, profession, animal or religious symbol?','Do you have a preferred color or finish?','Is there a particular design you would like?','Anything else you would like incorporated?']],
  ['Your memorial preferences',['Would you prefer a public or private memorial?','Would you like visitors to light virtual candles?','Would you like family and friends to submit memories?','Is there anything you would prefer not to display?']]
 ];
 const prompts=groups.flatMap(g=>g[1]);
@@ -22,7 +22,7 @@ const el=(tag,text,cls)=>{let x=document.createElement(tag);if(text!=null)x.text
 const say=(t,near=null)=>{feedback.textContent=t||'';if(near)near.textContent=t||''};
 const statusNode=()=>{const p=el('p','','pilot-inline-status');p.setAttribute('role','status');p.setAttribute('aria-live','polite');p.setAttribute('tabindex','-1');return p};
 function focusHere(node){if(!node)return;node.setAttribute('tabindex','-1');node.focus?.({preventScroll:true});node.scrollIntoView?.({block:'start'});}
-function notice(host,message){if(!host){say(message);return;}const p=statusNode();p.textContent=message;host.prepend(p);say(message);focusHere(p);}
+function notice(host,message){if(!host){say(message);return;}for(let parent=host.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;const p=statusNode();p.textContent=message;host.prepend(p);say(message);focusHere(p);}
 async function renderAt(id,area,message){await render();notice(targets.get(id)?.[area]||targets.get(id)?.card,message);}
 function closePolicies(){const panel=$('gift-policies');panel.hidden=true;if(sessionUser){app.hidden=false;policyReturn?.focus?.({preventScroll:true});policyReturn?.scrollIntoView?.({block:'center'});}policyReturn=null;}
 function openPolicies(trigger){if(!sessionUser)return;policyReturn=trigger;app.hidden=true;$('gift-policies').hidden=false;focusHere($('gift-policies'));}
@@ -77,14 +77,14 @@ function claimForm(hidden=false){
  const {f,finish}=form(c,'Activate rehearsal gift',async()=>{const consent=Object.fromEntries(notices.map(([k,o])=>[k,o.x.checked]));if(!ack.x.checked||Object.values(consent).some(v=>!v))throw Error('Review and confirm all notices.');const r=await rpc('claim',{code:code.value,name:name.value.trim(),ack:true,consent,agreements:catalog.agreements});if(!r.ok)throw Error(r.message);code.value='';await renderAt(r.id,'card','Your private test memorial is ready. Nothing is published.');});
  const policies=button('Read the draft policies',()=>openPolicies(policies),'secondary');f.append(field('Private activation code',code),field('Fictional memorial name',name),policies,...notices.map(([_,o])=>o.l),ack.l);finish();c.hidden=hidden;app.append(c);return c;
 }
-function familyGift(g){
+function familyGift(g,older=false){
  const direct=signature(g);
  const c=card('Your gift · '+g.reference,'Your memorial belongs to you. Only you decide when to publish or share it.');const target={card:c};targets.set(g.id,target);
  c.append(actions(link('Open Family Dashboard','./?account=dashboard&quickStart=1'),link('Open visitor route',route(g.route_id))));
  const u=el('section',null,'legacy-record');target.upgrade=u;u.append(el('h3','Your custom Signature Memorial'),el('p',direct?'Your Signature gift includes your digital memorial and personalized keepsake; no additional package payment or custom design fee. '+(g.upgrade_state==='route_verified_test'?'Test routes verified.':'Share optional fictional design ideas below.'):g.upgrade_state==='none'?'If you wish, share a fictional design idea. We can develop the custom keepsake separately; your existing memorial and preservation account remain intact.':'Request status: '+g.upgrade_state.replaceAll('_',' '),'pilot-state'));
  if(direct?g.upgrade_state==='recorded_test':['none','requested'].includes(g.upgrade_state)){const notes=area(g.design,2000);const {f,finish}=form(u,direct?'Save Signature design':'Request custom design',async()=>{await rpc(direct?'save_signature_design':'request_upgrade',{id:g.id,design:notes.value});await renderAt(g.id,'upgrade',direct?'Fictional Signature design saved. No additional payment required.':'Fictional design request saved. No payment collected.')});f.append(field('Optional design notes',notes));finish();}
  c.append(u);
- const q=el('section',null,'legacy-record');target.questionnaire=q;q.append(el('h3','Remembering your father'),el('p','Every question is optional. Use fictional answers only in staging. You can return to edit them later. Your answers stay private unless you explicitly authorize the staff member who reserved your gift.'));
+ const q=el('section',null,'legacy-record');target.questionnaire=q;q.append(el('h3','Memorial questionnaire · '+g.reference),el('p','Every question is optional. Use fictional answers only in staging. You can return to edit them later. Your answers stay private unless you explicitly authorize the staff member who reserved your gift.'));
  const {f,finish}=form(q,'Save questionnaire',async status=>{let answers={};for(const [key,x] of fields){if(x.value.trim())answers[key]=x.value.trim();}await rpc('answers',{id:g.id,answers});say('Questionnaire saved privately.',status);focusHere(status);});let fields=[],i=0;
  for(const [heading,questions] of groups){let details=el('details');let summary=el('summary',heading);details.append(summary);for(const question of questions){let key='q'+(++i),x=area(g.answers?.[key]||'');fields.push([key,x]);details.append(field(i+'. '+question,x));}f.append(details)}finish();
  q.append(el('p','Photos, videos, voice recordings and other files can be added through your Family Dashboard. Do not submit real files in staging.','legacy-muted'));c.append(q);
@@ -92,7 +92,7 @@ function familyGift(g){
  const active=g.assistance_until&&new Date(g.assistance_until)>new Date();h.append(el('p',active?'Assistance is active until '+new Date(g.assistance_until).toLocaleString():'Assistance is not active.','pilot-state'));
  if(active)h.append(button('Revoke assistance',guarded(async()=>{await rpc('revoke_help',{id:g.id});await renderAt(g.id,'assistance','Assistance revoked.');},assistanceStatus),'secondary'));else{const consent=checkbox('I authorize the issuing staff member to read these fictional responses and propose a private draft.');h.append(consent.l,button('Authorize for 14 days',guarded(async()=>{if(!consent.x.checked)throw Error('Confirm optional access first.');await rpc('grant_help',{id:g.id,ack:true});await renderAt(g.id,'assistance','Assistance authorized.');},assistanceStatus)));}
  if(g.draft&&g.draft_revision){h.append(el('h3','Review your proposed life story'),el('div',g.draft,'pilot-draft'),el('p','Accepting adds this story only to a private memorial with an empty life story; nothing is published. If you already have a story, use the dashboard to combine it manually.'));const a=checkbox('I reviewed and approve this exact draft.');h.append(a.l,button('Accept this private draft',guarded(async()=>{if(!a.x.checked)throw Error('Confirm your review first.');await rpc('accept_draft',{id:g.id,revision:g.draft_revision,ack:true});await renderAt(g.id,'assistance','Approved draft saved privately. Assistance ended.');},assistanceStatus)));}
- c.append(h);app.append(c);
+ c.append(h);if(older){const folded=el('details',null,'legacy-record');folded.append(el('summary','Earlier gift · '+g.reference),c);app.append(folded)}else app.append(c);
 }
 function staffGift(g){
  const direct=signature(g);
@@ -116,7 +116,7 @@ async function render(){
  const records=await rpc(staff?'staff_list':'mine');exitPrint();targets.clear();app.replaceChildren();
  app.append(actions(el('span','Verified staging session'),button('Sign out',async()=>{hide('Signing out…');await client.auth.signOut({scope:'local'});hide('Signed out.');},'secondary')));
  if(staff){issueForm();for(const g of records)staffGift(g);if(!records.length)app.append(card('No rehearsal gifts reserved yet'));}
- else{const claim=claimForm(records.length>0);for(const g of records)familyGift(g);if(records.length)app.append(button('Activate another rehearsal gift',()=>{claim.hidden=false;focusHere(claim);},'secondary'));}
+ else{const claim=claimForm(records.length>0);if(records.length)app.append(button('Activate another rehearsal gift',()=>{claim.hidden=false;focusHere(claim);},'secondary'));records.forEach((g,i)=>familyGift(g,i>0));}
 }
 async function init(){
  const token=++epoch;try{if(!client)throw Error('Staging sign-in unavailable.');const {data,error}=await client.auth.getSession();if(error||!data?.session?.user)throw Error('Sign in with a verified staging test account.');if(token!==epoch)return;sessionUser=data.session.user;catalog=await rpc('catalog');if(catalog.mode!=='simulation_only')throw Error('Unexpected payment mode');await render();if(token!==epoch)return;gate.hidden=true;app.hidden=false;say('');}catch(e){if(token===epoch)hide(e.message);}
