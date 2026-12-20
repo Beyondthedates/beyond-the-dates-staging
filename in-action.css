@@ -1,0 +1,143 @@
+/* V117 — the review page wraps the same section as the staging home page. */
+.film-review {
+  min-height:100vh; min-height:100svh; margin:0; display:flex; flex-direction:column;
+  background:#12110f; color:#faf3e7; font-family:Georgia,'Times New Roman',serif;
+}
+.film-review main {display:flex; flex:1}
+.review-mast {
+  min-height:78px; display:flex; justify-content:space-between; align-items:center;
+  padding:0 max(5%,(100% - 1232px)/2); gap:16px; border-bottom:1px solid #d1ae703d;
+}
+.review-mast a {display:flex; align-items:center; gap:11px; text-decoration:none; color:#eed197}
+.review-home {font-size:clamp(21px,2.2vw,30px); letter-spacing:-.03em}
+.review-home span {position:relative; overflow:hidden; width:58px; aspect-ratio:1024/706; mix-blend-mode:screen}
+.review-home img {position:absolute; width:150%; height:auto; left:-18.75%; top:-2.1%}
+.review-try {font:14px/1.4 Arial,sans-serif}
+.review-try span {font-size:19px}
+.review-mast a:hover {color:white}
+.film-review footer {
+  text-align:center; padding:18px; border-top:1px solid #d1ae7026;
+  font:12px/1.6 Arial,sans-serif; color:#b7aea0; letter-spacing:.05em;
+}
+.film-review footer span {margin:0 5px; color:#e6c387}
+#in-action, #in-action *, #in-action *::before, #in-action *::after {box-sizing:border-box}
+#in-action [hidden] {display:none!important}
+#in-action {
+  --wheat:#ebcb8c; --ivory:#fff5e3; --muted:#c5baaa;
+  color:var(--ivory); background:radial-gradient(ellipse at 20% 25%,#31271a 0,transparent 58%),linear-gradient(150deg,#191611,#0e0e0d);
+  display:grid; width:100%; align-items:center; padding:clamp(58px,7.7vw,120px) 5%;
+  font:18px/1.6 Georgia,'Times New Roman',serif; text-align:left;
+  border-block:1px solid #bf9c5c5c; overflow-wrap:break-word;
+}
+.film-review #in-action {border:0}
+#in-action .story-content {
+  margin:auto; width:100%; max-width:1232px; display:grid; align-items:start;
+  grid-template-columns:minmax(0,1.42fr) minmax(0,1fr); column-gap:clamp(32px,5vw,78px);
+  grid-template-areas:'media intro' 'media invite'; grid-template-rows:auto auto;
+}
+#in-action .story-media {grid-area:media; align-self:center; min-width:0}
+#in-action .story-screen {
+  position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:14px;
+  box-shadow:0 18px 52px #0007; border:1px solid #e7bd707d; background:black;
+}
+#in-action .story-play, #in-action video, #in-action .story-play img {
+  position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  display:block; margin:0; object-fit:cover; border-radius:inherit;
+}
+#in-action .story-play {color:var(--ivory); text-decoration:none; background:#201e16}
+#in-action .story-play img {object-position:center 41%}
+#in-action .story-overlay {
+  position:absolute; inset:0; display:flex; align-items:flex-end; gap:17px; padding:5.2%;
+  background:linear-gradient(transparent 44%,#09070630 58%,#080604e6 100%);
+}
+#in-action .story-icon {
+  display:grid; place-items:center; flex:none; height:60px; width:60px; border-radius:50%;
+  background:linear-gradient(130deg,#ffebba,#dbab5a); color:#271c0e;
+  box-shadow:0 0 0 5px #ffdea526,0 0 0 6px #f5ce8966; transition:transform .2s;
+}
+#in-action .story-play:hover .story-icon {transform:scale(1.075)}
+#in-action .story-overlay strong {display:block; font:normal clamp(24px,2.55vw,35px)/1.08 Georgia,serif; letter-spacing:-.02em}
+#in-action .story-time {display:block; color:#ffe9bd; font:600 12px/1.5 Arial,sans-serif; margin:5px 0 0 1px; letter-spacing:.12em; text-transform:uppercase}
+#in-action .story-caption {
+  position:relative; margin-top:11px; display:flex; align-items:baseline; justify-content:space-between;
+  gap:4px 12px; flex-wrap:wrap; color:var(--muted); font:13px/1.55 Arial,sans-serif;
+}
+#in-action .story-caption details {display:contents}
+#in-action summary::-webkit-details-marker {display:none}
+#in-action summary::before {content:''; display:inline-block; width:7px; height:7px; margin:0 9px 3px 2px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg)}
+#in-action details[open] summary::before {transform:rotate(225deg); margin-bottom:-1px}
+#in-action summary:hover {text-decoration:underline}
+#in-action summary {list-style:none; cursor:pointer; min-height:0; padding:7px 0; margin:0 0 0 auto; color:var(--wheat)}
+#in-action .story-caption div {flex:1 0 100%; text-align:left; color:#e0d6c7; font-size:16px}
+#in-action .story-caption p {margin:12px 0; max-width:100%}
+#in-action .story-error {margin:10px 0; font:16px/1.5 Arial,sans-serif}
+#in-action .story-error a {color:var(--wheat)}
+#in-action .story-intro {grid-area:intro; align-self:end}
+#in-action .story-kicker {display:flex; align-items:center; gap:13px; font:600 12px/1.5 Arial,sans-serif; color:var(--wheat); text-transform:uppercase; letter-spacing:.2em}
+#in-action #story-title {color:var(--ivory); font:normal clamp(35px,3.48vw,47px)/1.06 Georgia,serif; margin:15px 0 0; letter-spacing:-.04em; text-wrap:balance}
+#in-action #story-title em {display:block; font-weight:normal; color:var(--wheat); font-size:1.16em}
+#in-action .story-invite {grid-area:invite}
+#in-action .story-invite p {max-width:41ch; color:#e1d9cc; margin:20px 0 28px; font-size:clamp(18px,1.55vw,21px); line-height:1.55}
+#in-action button {cursor:pointer; margin:0}
+#in-action .story-gold {
+  display:inline-flex; align-items:center; justify-content:center; gap:11px;
+  padding:16px 25px; min-height:54px; max-width:100%; text-align:center;
+  font:600 16px/1.36 Arial,sans-serif; color:#241b0d; background:linear-gradient(115deg,#f5dca9,#e0b76b);
+  border:1px solid #fae1ac; border-radius:7px; box-shadow:0 4px 18px #0a07054d;
+}
+#in-action .story-gold svg {flex:none}
+#in-action .story-gold:hover {background:#ffdf9f}
+#in-action small {display:block; margin-top:10px; color:var(--muted); font:14px/1.5 Arial,sans-serif}
+#in-action :focus-visible, .review-mast a:focus-visible {outline:3px solid #ffe1a4; outline-offset:4px}
+#in-action .story-play:focus-visible {outline-offset:-5px}
+#in-action .story-dialog {
+  position:fixed; box-sizing:border-box; width:min(445px,92vw); max-height:90vh; max-height:90dvh;
+  padding:45px 30px 32px; margin:auto; background:#1c1915; border:1px solid #b19460; color:#fff3dd;
+  border-radius:14px; box-shadow:0 15px 80px #0009; font:16px/1.5 Arial,sans-serif; text-align:left;
+}
+#in-action .story-dialog::backdrop {background:#060503bf}
+#in-action .story-close {position:absolute; top:3px; right:3px; display:block; width:44px; height:44px; background:none; color:#f5d798; font:29px/1 Arial,sans-serif; border:none}
+#in-action .story-dialog h2 {font:normal 31px/1.1 Georgia,serif; letter-spacing:-.02em; color:var(--wheat); margin:0}
+#in-action .story-dialog p {color:#eee5d6; margin:17px 0 23px}
+#in-action .story-dialog label {display:block; margin:0; color:var(--ivory); font:15px/1.5 Arial,sans-serif}
+#in-action #story-email {display:block; width:100%; background:#11100e; border:1px solid #978569; color:#fff; font:16px Arial,sans-serif; padding:13px; margin-top:6px; border-radius:5px}
+#in-action #story-hint {font-size:13px; margin-top:6px}
+#in-action .story-dialog .story-check {display:flex; align-items:center; gap:12px; margin:14px 0 18px; min-height:44px; cursor:pointer}
+#in-action .story-check input {width:21px; height:21px; flex:none; accent-color:var(--wheat); margin:0}
+#in-action .story-dialog .story-gold {width:100%}
+@media(max-width:1000px) {
+  #in-action {padding:46px 5%}
+  #in-action .story-content {max-width:690px; grid-template-columns:100%; grid-template-rows:auto auto auto; grid-template-areas:'intro' 'media' 'invite'; text-align:center}
+  #in-action .story-kicker {justify-content:center}
+  #in-action #story-title em {display:inline-block; font-size:1em}
+  #in-action #story-title {font-size:clamp(36px,6vw,49px); margin:11px auto 26px}
+  #in-action .story-overlay {text-align:left}
+  #in-action .story-caption {margin-top:7px}
+  #in-action .story-invite p {margin:19px auto 23px; max-width:49ch; font-size:20px}
+}
+@media(max-width:560px) {
+  .review-mast {min-height:64px; gap:8px}
+  .review-home span {width:41px}
+  .review-mast a {gap:6px}
+  .review-home {font-size:19px}
+  .review-try {font-size:12px; max-width:105px; text-align:right}
+  #in-action {padding:32px 5%}
+  #in-action .story-kicker {font-size:10px; gap:10px}
+  #in-action .story-kicker svg {width:62px}
+  #in-action #story-title {font-size:clamp(29px,9.15vw,42px); margin:10px 0 22px}
+  #in-action #story-title em {display:block}
+  #in-action .story-screen {border-radius:10px}
+  #in-action .story-overlay {padding:6%; gap:13px}
+  #in-action .story-overlay strong {font-size:22px}
+  #in-action .story-icon {width:41px; height:41px; box-shadow:0 0 0 4px #ffdea530,0 0 0 5px #f5ce8966}
+  #in-action .story-icon svg {width:20px}
+  #in-action .story-time {font-size:10px; margin-top:3px}
+  #in-action .story-caption {font-size:12px; text-align:left; flex-wrap:nowrap; align-items:center; gap:8px}
+  #in-action .story-caption>span {max-width:26ch}
+  #in-action .story-caption:has(details[open]) {flex-wrap:wrap}
+  #in-action summary {white-space:nowrap; padding:10px 0}
+  #in-action .story-invite p {font-size:18px; line-height:1.48; margin:14px auto 20px}
+  #in-action .story-gold {width:100%; font-size:15px; padding:14px 9px; gap:8px}
+  #in-action .story-dialog {padding-inline:24px}
+}
+@media(prefers-reduced-motion:reduce) { #in-action .story-icon {transition:none} }
