@@ -34,7 +34,7 @@ class Local(BaseHTTPRequestHandler):
   if p=='/':return self.sendbytes('text/html',b'<iframe id="test"></iframe><script src="/engine.js"></script>')
   if p=='/engine.js':return self.sendbytes('application/javascript;charset=utf-8',(root/'tests/engine.js').read_text().replace('/* quick start tests */',(root/'tests/quick-start-cases.js').read_text()).encode())
   if p.startswith('/fixtures/') and name in assets:return self.sendbytes(mimetypes.guess_type(name)[0],assets[name])
-  if name.endswith('.png') or name in ('quick-start.css','quick-start.js','operations-qr-encoder.js','renewal-assistant.js','renewal-preview.js','renewal-phone.js','legacy-links.js','legacy-shop.js','legacy-expansion.css') or name.endswith('.webmanifest'):
+  if name.endswith('.png') or name in ('family-help.css','family-help.js','family-mark.webp','quick-start.css','quick-start.js','operations-qr-encoder.js','renewal-assistant.js','renewal-preview.js','renewal-phone.js','legacy-links.js','legacy-shop.js','legacy-expansion.css') or name.endswith('.webmanifest'):
    if (root/name).is_file():return self.sendbytes('application/javascript;charset=utf-8' if name.endswith('.js') else mimetypes.guess_type(name)[0],(root/name).read_bytes())
   if p.startswith('/site/') and name.endswith('.html') and (root/name).is_file():
    data=(root/name).read_text()

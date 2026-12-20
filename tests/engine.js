@@ -16,7 +16,9 @@ async function go(p,role='out',portal='memorial_available'){
  const loaded=new Promise(ok=>frame.onload=()=>{
    if(frame.contentWindow.location.pathname===expected && frame.contentDocument.readyState==='complete')ok();
  });
- frame.src='/site/'+p+(p.includes('?')?'&':'?')+'fixture='+role+'&portal='+portal;
+ const url=new URL('/site/'+p,location.href);
+ url.searchParams.set('fixture',role);url.searchParams.set('portal',portal);
+ frame.src=url.href;
  await loaded;win=frame.contentWindow;doc=frame.contentDocument;await pause();
  reports.push([current,Math.round(performance.now()-start),text().slice(-75)]);
  width(current);
@@ -134,6 +136,53 @@ for(const size of [375,390,820,1440]){
   check(text().includes('Renewal alert test only')&&text().includes('Avery Example'),'test tap shows the real schedule without payment');
   width('test tap');
  });
+ await run('Family Help',async()=>{
+  await go('?account=dashboard','in');
+  const trigger=el('.family-help-button');
+  check(trigger&&trigger.previousElementSibling.dataset.route==='Terms & Policies','Help follows Terms');
+  const brand=el('.family-brand'),mark=el('.family-mark img');
+  check(brand.textContent==='Beyond the Dates'&&mark.alt===''&&mark.naturalWidth===1536,'original emblem with one name');
+  const rect=n=>n.getBoundingClientRect();
+  check(rect(mark.parentElement).right<=rect(el('.dash-side')).right&&rect(brand.firstElementChild).right<=rect(mark.parentElement).left,'emblem fits beside wordmark');
+  await click(button('Life Story'));await wait(()=>el('#life-edit')&&!el('#life-edit').disabled);
+  await click(el('#life-edit'));set('#life-text','A draft in progress');
+  const before=win.requests.length;
+  await click(trigger);
+  const dialog=el('.fh-dialog[open]'),search=el('.fh-search input'),select=el('.fh-dialog select');
+  check(dialog&&dialog.contains(doc.activeElement),'dialog receives focus');
+  const fits=()=>[dialog,el('.fh-results'),el('.fh-list')].every(n=>n.scrollWidth<=n.clientWidth+1);
+  check(fits()&&text('.fh-list summary').includes('tapped'),'tap question first');
+  await click(el('.fh-list summary'));check(text('.fh-list').includes('NFC')&&text('.fh-list').includes('QR code'),'NFC alternatives');
+  const questions=new Set();
+  for(const [i,topic] of all('.fh-topics button').entries()){
+   if(win.innerWidth<=650)set('.fh-dialog select',String(i));else topic.click();
+   check(select.value===String(i)&&topic.getAttribute('aria-pressed')==='true','topic '+i);
+   for(const entry of all('.fh-list details')){
+    entry.open=true;questions.add(entry.querySelector('summary').textContent);
+   }
+   check(fits(),'answers fit '+i);
+  }
+  check(questions.size===32,'32 distinct answers');
+  function query(q){search.value=q;search.dispatchEvent(new win.Event('input',{bubbles:true}))}
+  for(const [q,word] of [['I touch my phone to the memorial piece and it does not work','tapped'],['NFC','NFC'],['password','password'],['no sound','hear'],['renewing','renew'],['zip','backup']]){
+   query(q);check(text('.fh-list').toLowerCase().includes(word.toLowerCase()),'search '+q);
+  }
+  query('<img src=x onerror=throw>');check(!el('.fh-results img')&&text('.fh-list').includes('shorter search'),'safe empty state');
+  await click(el('.fh-search button'));check(!search.value&&select.value==='5'&&el('.fh-list summary'),'clear restores topic');
+  check(el('.fh-bottom a[href^="mailto:"]').getAttribute('href')==='mailto:support@beyondthedates.life','support address');
+  check(el('.fh-guide').target==='_blank'&&win.requests.length===before,'no changes or navigation');
+  await click(el('.fh-close'));await wait(()=>!el('.fh-dialog'));
+  check(doc.activeElement===trigger&&el('#life-text').value==='A draft in progress','focus and unsaved story preserved');
+  await click(trigger);check(all('.fh-dialog').length===1&&el('.fh-search input').value==='','new search on reopening');
+  win.signOff();await wait(()=>!el('.dash-shell'));check(!el('.fh-dialog'),'clean up help on sign out');
+  await go('family-guide.html#help');
+  check(!!el('.fh-dialog[open]')&&fitsGuide(),'signed out help link');
+  function fitsGuide(){const d=el('.fh-dialog');return d.scrollWidth<=d.clientWidth+1}
+  await click(el('.fh-close'));await wait(()=>!el('.fh-dialog'));
+  await click(el('a#help'));check(!!el('.fh-dialog[open]'),'guide reopens help');
+  await click(el('.fh-guide'));await wait(()=>!el('.fh-dialog'));
+  check(win.location.hash==='#questions'&&!!el('#questions'),'guide returns to FAQs');
+ });
  await run('family documents',async()=>{
   await go('?account=policies');check(all('details').length===5,'draft count');
   for(const d of all('summary')){d.click();width('policies open');d.click()}
@@ -198,7 +247,7 @@ for(const size of [375,390,820,1440]){
   check(!win.requests.some(([api,action])=>action==='create_order'),'must confirm eligibility');await click(el('#verify-service'));await click(button('Create simulated order'));
   check(win.lastPayload.service==='family'&&win.lastPayload.service_verified&&win.lastPayload.shared&&win.lastPayload.lines[0].qty===2&&!('amount' in win.lastPayload),'server payload');
  });
- for(const [p,s,n] of [['?account=dashboard','.dash-side nav button',10],['business-operations.html','#nav button',10],['operations-management.html','#tabs button',5],['business-admin.html','#nav button',6]]){
+ for(const [p,s,n] of [['?account=dashboard','.dash-side nav button[data-route]',10],['business-operations.html','#nav button',10],['operations-management.html','#tabs button',5],['business-admin.html','#nav button',6]]){
   await run(p,()=>tabs(p,s,n));
   if(p.startsWith('?')){await run('sign out',async()=>{win.signOff();await wait(()=>frame.contentWindow.location.search.includes('account=signin') && frame.contentDocument.readyState==='complete');check(!frame.contentDocument.querySelector('.dash-shell'),'signout hidden')});continue}
   await run('gate',async()=>{
