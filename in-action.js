@@ -19,8 +19,8 @@
     </div>
     <div class="story-media">
       <div class="story-screen">
-        <video hidden controls playsinline preload="none" poster="./in-action.webp" aria-label="Saturday Mornings, a captioned fictional memorial story" src="./saturday-mornings.mp4"></video>
-        <a class="story-play" href="./saturday-mornings.mp4" aria-label="Play Saturday Mornings, 26 seconds">
+        <video hidden controls playsinline preload="none" poster="./in-action.webp" aria-label="Saturday Mornings, a captioned fictional memorial story" src="./saturday-mornings.mp4?v=117b"></video>
+        <a class="story-play" href="./saturday-mornings.mp4?v=117b" aria-label="Play Saturday Mornings, 26 seconds">
           <img width="1536" height="1024" src="./in-action.webp" alt="A phone held beside a gold dove keepsake on a headstone">
           <span class="story-overlay">
             <span class="story-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" fill="currentColor"><path d="M6 4a1 1 0 0 1 1.5-.87l13 8a1 1 0 0 1 0 1.74l-13 8A1 1 0 0 1 6 20Z"/></svg></span>
@@ -28,7 +28,7 @@
           </span>
         </a>
       </div>
-      <p class="story-error" role="alert" hidden>Playback was interrupted. <a href="./saturday-mornings.mp4">Open the film directly</a> or read the transcript below.</p>
+      <p class="story-error" role="alert" hidden>Playback was interrupted. <a href="./saturday-mornings.mp4?v=117b">Open the film directly</a> or read the transcript below.</p>
       <div class="story-caption">
         <span>Fictional memorial · Illustrative keepsake · AI voice</span>
         <details>
