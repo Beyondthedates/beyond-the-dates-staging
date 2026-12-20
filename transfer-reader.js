@@ -201,6 +201,7 @@
       if(!message){note('A memory needs manual review.');continue}
       const author=get(row,'author','authorname','contributor','name','displayname','visitorname')||get(fields(row.author),'name','fullname');
       const block=(/<(?:p|br|div)[\s>]/i.test(message)?unmarkup(message):message)+(author?'\n— '+author:'');
+      valid(result.memories.length<1000,'Review up to 1,000 shared memories in one batch.');
       if(block.trim() && !result.memories.includes(block))result.memories.push(block);
     }
     for(const item of lists('photos','gallery','images','media','archivemedia','videos','audio')){
@@ -210,6 +211,23 @@
       result.refs.push({file:base(path.split('?')[0]),caption:get(row,'caption','description','title')});
     }
     if(!story && !result.name && !memories.length && !result.refs.length)note('No matching record found. Copy any text you need into the form.');
+  }
+  // Match the staging upload handlers before offering any file to the owner.
+  async function checkType(input,format){
+    const b=new Uint8Array(await input.slice(0,16).arrayBuffer());
+    const tag=(start,end)=>String.fromCharCode(...b.subarray(start,end));
+    let ok=false;
+    switch(format){
+      case 'image/jpeg':ok=b[0]===255 && b[1]===216 && b[2]===255;break;
+      case 'image/png':ok=b[0]===137 && tag(1,4)==='PNG';break;
+      case 'image/webp':ok=tag(0,4)==='RIFF' && tag(8,12)==='WEBP';break;
+      case 'video/webm':ok=b[0]===26 && b[1]===69 && b[2]===223 && b[3]===163;break;
+      case 'video/mp4':case 'video/quicktime':case 'audio/mp4':ok=tag(4,8)==='ftyp';break;
+      case 'audio/wav':ok=tag(0,4)==='RIFF' && tag(8,12)==='WAVE';break;
+      case 'audio/mpeg':ok=tag(0,3)==='ID3' || (b[0]===255 && (b[1]&224)===224);break;
+      case 'audio/aac':ok=b[0]===255 && (b[1]&246)===240;break;
+    }
+    valid(ok,'File contents do not match the format. Choose a new copy.');
   }
   async function digest(blob){
     const bytes=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
@@ -254,6 +272,7 @@
         if(format){
           valid(f.size<=maxFile,'Over 50 MB. Choose a smaller copy.');
           const input=await f.read(), kind=format.startsWith('image/')?'photo':format.split('/')[0];
+          await checkType(input,format);
           const blob=kind==='photo'?await photo(input.slice(0,input.size,format)):input.slice(0,input.size,format);
           const hash=await digest(blob);
           valid(!seen.has(hash),'Duplicate in this selection. Kept one copy.');

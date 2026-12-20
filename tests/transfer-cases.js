@@ -14,7 +14,7 @@
    check(el('.bt-grid img').src.startsWith('blob:') && !el('.bt-notes input').checked,'local sample and opt-in');
    width('transfer preview');
    await click(action('Preview memorial'));
-   check(text().includes('Evelyn Rose Harper')&&!text().includes('first bird'),'unselected memory excluded');
+   check(text().includes('Evelyn Rose Harper') && text().includes('April 21, 1942') && !text().includes('first bird'),'unselected memory excluded');
    await click(action('Back to review'));await click(el('.bt-notes input'));await click(action('Preview memorial'));
    check(text().includes('first bird') && !action('Save privately'),'chosen memory, no anonymous save');
    await click(action('Clear preview'));check(!el('.bt-grid')&&!text().includes('Evelyn'),'cleared');
@@ -33,6 +33,7 @@
    check(safe.name==='Example' && safe.birth==='1941-04-03' && safe.story==='Hello & goodbye','plain text from HTML');
    const pdf=await r([await asset('sample.pdf')]);check(pdf.name==='Test Harper' && pdf.story==='A sample story.','selectable PDF text');
    const csv=await r([new win.File(['Memory,Author\n"Thank you, friend",Jo'],'messages.csv')]);check(csv.memories[0]==='Thank you, friend\n— Jo','CSV quotes and author');
+   const invalidMedia=await r([new win.File(['unreadable'],'recording.mp4')]);check(!invalidMedia.media.length && invalidMedia.notes.length,'invalid media warning');
    const av=await r([await asset('3.wav'),await asset('2.mp4')]);check(av.media.length===2 && av.media[0].kind==='audio'&&av.media[1].kind==='video','audio and video');
  });
  await run('Transfer dashboard',async()=>{
@@ -63,5 +64,9 @@
    check(f.updates.length===1 && calls.length===2 && calls[1].headers['x-memorial-id']===f.memorial.id &&
      f.captions[0].p_caption==='On the farm' && !f.memorial.is_published,'retry and caption, still private');
    await click(action('Return to My Memorials'));check(!el('dialog.bt-transfer'),'closed');
+   await wait(card);await click(card());await upload(source);
+   await click(action('Preview memorial'));
+   check(text('.bt-story').split('Transferred story.').length===2,'repeat import does not repeat the story');
+   await click(action('Close'));check(!el('dialog.bt-transfer'),'cancel without saving');
  });
 }

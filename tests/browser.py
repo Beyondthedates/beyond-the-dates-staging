@@ -58,6 +58,7 @@ class Local(BaseHTTPRequestHandler):
   self.end_headers();self.wfile.write(data)
  def do_GET(self):
   u=urlsplit(self.path);p=u.path;name=p.split('/')[-1] or 'index.html'
+  if p=='/favicon.ico':return self.sendbytes('image/x-icon',b'')
   if p=='/':return self.sendbytes('text/html',b'<title>Staging regression tests</title><h1>Staging regression tests</h1><div id="progress">Running locally...</div><iframe id="test"></iframe><script src="/engine.js"></script>')
   if p=='/engine.js':return self.sendbytes('application/javascript;charset=utf-8',(root/'tests/engine.js').read_text().replace('/* transfer tests */',(root/'tests/transfer-cases.js').read_text()).replace('/* quick start tests */',(root/'tests/quick-start-cases.js').read_text()).replace('/* preview tests */',(root/'tests/preview-cases.js').read_text()).encode())
   if p.startswith('/site/vendor/pdfjs/') and name in ('pdf.min.mjs','pdf.worker.min.mjs'):

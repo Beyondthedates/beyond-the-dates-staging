@@ -67,6 +67,7 @@
       observer.observe(document.body,{subtree:true,childList:true});
     }
     function page(kicker,title,description){
+      const firstPage=!screen;
       dispose();
       const head=el('div',null,'bt-scene'), heading=el(dialog?'h2':'h1',title);
       head.append(el('div',kicker,'bt-kicker'),heading,el('p',description));
@@ -75,7 +76,7 @@
       heading.tabIndex=-1;
       if(dialog)root.scrollTop=0;
       else window.scrollTo(0,0);
-      heading.focus({preventScroll:true});
+      if(!firstPage || dialog)heading.focus({preventScroll:true});
     }
     function busy(value){
       inFlight=value;
@@ -109,12 +110,12 @@
       const message=status(screen);
       const info=el('div',null,'bt-stack');
       info.innerHTML='<p class="bt-muted">Files stay on this device during review. Leaving clears the preview. Keep the original download.</p>'+
-        '<details><summary>Moving from We Remember?</summary><p>Sign in there as the memorial owner or administrator. On the memorial page choose <strong>Download Memorial</strong>. On iPhone or iPad, look in Files → Downloads. Keep the original file intact.</p>'+
+        '<details><summary>Moving from We Remember?</summary><p>Sign in there as the memorial owner or administrator. Choose <strong>Download Memorial</strong> on the memorial page before March 9, 2027. On iPhone or iPad, look in Files → Downloads. Keep the original file intact.</p>'+
         '<p>Here, choose the download and review what appears. If a photo is missing, download it from the Gallery separately. For a scanned PDF, copy the text and choose <strong>Paste a story</strong>.</p>'+
         '<p>This reader is experimental. The exact We Remember download format still needs verification. We never ask for your Ancestry password.</p>'+
         '<p><a href="https://help.ancestry.com/hc/en-us/p/we-remember" target="_blank" rel="noopener noreferrer">Read Ancestry’s instructions</a></p></details>'+
         '<details><summary>Which files can I try?</summary><p>Standard unencrypted ZIP, text-based PDF, JSON, CSV, plain text or HTML, plus JPG, PNG, WebP, MP4, MOV, WebM video and MP3, M4A, AAC or WAV audio. Text labels such as Name, Born, Died and Obituary help us find the right fields.</p>'+
-        '<p>Up to 300 files, 200 MB unpacked, 2 MB of text, 20 MB or 100 pages per PDF and 50 MB per media file. Photos become JPG copies up to 1,600 pixels. Linked files, privacy settings, family trees and account details do not transfer. Some formats need manual entry.</p></details>';
+        '<p>Up to 300 files, 200 MB unpacked, 2 MB of text, 20 MB and 100 pages per PDF and 50 MB per media file. Photos become JPG copies up to 1,600 pixels. Linked files, privacy settings, family trees and account details do not transfer. Some formats need manual entry.</p></details>';
       screen.append(info);
       async function start(files){
         if(inFlight)return;
@@ -136,7 +137,7 @@
     }
     function edit(){
       page('02 / 03   •   Review',state.sample?'A fictional example':'Review your draft',
-        'Compare these details with the original. Only the items shown here can be included.');
+        'Compare this draft with the original. Check the dates, missing items and permissions.');
       const summary=el('div','','bt-count'), notes=el('div',null,'bt-alert');
       screen.append(summary,notes);
       function warnings(){
@@ -165,7 +166,7 @@
       birth.readOnly=!!m?.birth_date;death.readOnly=!!m?.death_date;
       const story=field(fields,m?.biography?'Life Story to add':'Life Story or obituary',state.story,'area',50000);
       if(state.memories.length){
-        fields.append(el('h3','Shared memories'),el('p','Choose only memories you have permission to reuse. Selected messages and names become part of the Life Story.','bt-muted'));
+        fields.append(el('h3','Shared memories'),el('p','Choose only memories you have permission to reuse. Selected messages and names become part of the Life Story. Leave private details about living people out.','bt-muted'));
         const group=el('div',null,'bt-tile bt-stack bt-notes');fields.append(group);
         state.choices=state.memories.map((value,i)=>{
           const check=tick(value,state.choices?.[i]?.checked);
@@ -178,7 +179,7 @@
       function count(){
         const n=state.media.filter(x=>selectedHashes.has(x.hash));
         total.textContent=n.length+' selected · '+size(n.reduce((sum,x)=>sum+x.blob.size,0));
-        summary.textContent=state.media.length+' media files found · '+state.memories.length+' shared memories found';
+        summary.textContent=state.media.length+(state.media.length===1?' media file':' media files')+' · '+state.memories.length+(state.memories.length===1?' shared memory':' shared memories');
       }
       function show(item){
         const box=el('div',null,'bt-tile bt-stack'), select=tick(item.name+' · '+size(item.blob.size),selectedHashes.has(item.hash));
@@ -196,15 +197,16 @@
           if(!connected())return;
           let n=0, bytes=state.media.reduce((s,x)=>s+x.blob.size,0);
           for(const item of extra.media){
-            if(state.media.some(x=>x.hash===item.hash)){state.notes.push(item.name+' — already selected.');continue}
+            if(state.media.some(x=>x.hash===item.hash)){state.notes.push(item.name+' — already in the review.');continue}
             if(state.media.length>=300||bytes+item.blob.size>200*1048576){state.notes.push(item.name+' — batch is full. Add it separately later.');continue}
             bytes+=item.blob.size;
             item.caption=state.refs.find(r=>r.file===item.name)?.caption||item.caption;
+            state.notes=state.notes.filter(note=>note!==item.name+' — missing or ambiguous. Download the file and select it separately.');
             state.media.push(item);selectedHashes.add(item.hash);show(item);n++;
           }
           state.notes.push(...extra.notes);
           warnings();count();
-          moreMsg.textContent=n+' media files added. '+(n<files.length?'Check the notices above. Only media is added here.':'');
+          moreMsg.textContent=n+(n===1?' media file added. ':' media files added. ')+(n<files.length?'Check the notices above. Only media is added here.':'');
         }catch(e){moreMsg.textContent=e.message}finally{busy(false)}
       });
       fields.append(button('Add photos, videos or voice',()=>more.click()),more);
@@ -236,8 +238,10 @@
       return {name,birth,death,story,items};
     }
     function review(draft){
-      page('03 / 03   •   Private preview',draft.name,[draft.birth,draft.death].filter(Boolean).length?
-        (draft.birth||'Unknown')+' — '+(draft.death||'Unknown'):'In loving memory');
+      const displayDate=value=>new Date(value+'T00:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+      const dates=draft.birth&&draft.death?displayDate(draft.birth)+' – '+displayDate(draft.death):
+        draft.birth?'Born '+displayDate(draft.birth):draft.death?'In remembrance · '+displayDate(draft.death):'In loving memory';
+      page('03 / 03   •   Private preview',draft.name,dates);
       if(draft.story)screen.append(el('h2','Life Story'),el('p',draft.story,'bt-story'));
       if(draft.items.length){
         screen.append(el('h2','Selected memories'));
@@ -256,7 +260,7 @@
       }
       const consent=tick('I checked this is the same person, have permission to use this content and want to add it to this private memorial.');
       screen.append(el('p','This will save to '+m.full_name+' without publishing. Keep the original copy. If you publish the Life Story later, its included memories may also become visible.','bt-tile'),consent.label);
-      const report=status(screen), log=el('ul');screen.append(log);
+      const report=status(screen), log=el('ul',null,'bt-notes');screen.append(log);
       const save=button('Save privately',async()=>{
         if(inFlight)return;
         if(!consent.input.checked){report.textContent='Check the permission box to continue.';return}
@@ -267,7 +271,9 @@
         try{
           await writer.save(draft,update);
           touched=true;
-          update('Transfer complete. Your memorial is still private. '+draft.items.filter(x=>x.status==='Added').length+' new media files added.');
+          const added=draft.items.filter(x=>x.status==='Added').length;
+          update('Transfer complete. Your memorial is still private.'+(added?' '+added+(added===1?' new media file added.':' new media files added.'):''));
+
           consent.label.hidden=true;row.replaceChildren(button('Return to My Memorials',exit,'bt-primary'));
         }catch(e){
           touched=true;
@@ -275,7 +281,7 @@
           const reason=e instanceof TypeError?'Connection interrupted. Check your gallery before retrying.':e.message;
           update((writer.detailsDone?'Story checked. Items already saved will stay in place. ':'')+reason);
           consent.input.disabled=false;
-        }finally{busy(false)}
+        }finally{busy(false);report.scrollIntoView({block:'nearest'})}
       },'bt-primary');
       row.append(save,back);screen.append(row);
     }
