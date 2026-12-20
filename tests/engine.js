@@ -110,6 +110,7 @@ async function tabs(p,selector,n){
 }
 for(const size of [375,390,820,1440]){
  frame.width=size;frame.height=size<800?844:1000;
+ /* preview tests */
  /* quick start tests */
  await run('home',async()=>{
   await go('');check(all('a[href^="#"]').every(a=>doc.getElementById(a.hash.slice(1))),'sample anchors');

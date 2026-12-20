@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; object-src 'none'; frame-src 'none'; worker-src 'none'">
+  <title>Free Memorial Preview · Beyond the Dates · Staging</title>
+  <link rel="preload" as="image" href="./memorial-landscape.jpg">
+  <link rel="stylesheet" href="free-preview.css?v=116">
+  <script defer src="free-preview.js?v=116"></script>
+</head>
+<body>
+  <header>
+    <span class="brand">Beyond the Dates<span class="mark"><img src="family-mark.webp" alt="" draggable="false"></span></span>
+    <button id="exit">Back to home</button>
+  </header>
+  <div class="notice"><b>Temporary preview</b> · Leaving or refreshing clears everything.</div>
+  <main>
+    <section id="welcome" aria-labelledby="intro">
+      <div class="scene">
+        <div class="eyebrow">Beyond the Dates</div>
+        <h1 id="intro" tabindex="-1">Create a Free<br>Memorial Preview</h1>
+        <p>See their name, hear their voice and bring a few of your favorite memories together.</p>
+      </div>
+      <div class="invitation">
+        <div class="eyebrow">No account or payment required</div>
+        <h2>Your memories are precious.</h2>
+        <p>Try one photo, a life story, one short video, one voice recording and up to three moments from a lifetime.</p>
+        <p class="warning">This preview stays on this page. Nothing you enter is uploaded, saved or published. Closing, refreshing or leaving the page clears it. Keep your originals.</p>
+        <p class="testing">V116 staging · Use fictional details and sample files only.</p>
+        <button class="gold" id="begin" disabled>Begin My Preview <span aria-hidden="true">→</span></button>
+        <noscript>Please enable JavaScript to try the preview.</noscript>
+      </div>
+    </section>
+    <div id="session" hidden></div>
+  </main>
+  <template id="builder">
+    <div class="toolbar">
+      <div class="eyebrow">Free preview · Staging</div>
+      <button id="clear" class="plain">Clear preview</button>
+    </div>
+    <div id="editor">
+      <section class="paper">
+        <h1 tabindex="-1">Who are you remembering?</h1>
+        <p class="hint">Only the name is required. Use fictional details for testing.</p>
+        <label>Full name<input id="person" type="text" maxlength="100" autocomplete="off" spellcheck="false" required placeholder="First and last name"></label>
+        <div class="dates">
+          <label>Born<input id="birth" type="date" autocomplete="off"></label>
+          <label>Passed away<input id="death" type="date" autocomplete="off"></label>
+        </div>
+        <div class="photo-row">
+          <div id="photo"></div>
+          <div>
+            <div class="controls">
+              <button data-choose="photo">Choose photo</button>
+              <button data-remove="photo" class="plain" hidden>Remove photo</button>
+            </div>
+            <small>One photo · JPG, PNG or WebP · Up to 10 MB</small>
+            <div id="photo-status" role="status"></div>
+          </div>
+        </div>
+        <label>Life Story<textarea rows="4" maxlength="2000" id="story" autocomplete="off" spellcheck="false" placeholder="What small moment still makes you smile?"></textarea></label>
+        <details id="video-section">
+          <summary>Video <small>One clip · 60 seconds</small></summary>
+          <p class="hint">Choose a saved MP4, MOV or WebM clip up to 50 MB.</p>
+          <div id="video"></div>
+          <div class="controls">
+            <button data-choose="video">Choose video</button>
+            <button data-remove="video" class="plain" hidden>Remove video</button>
+          </div>
+          <div id="video-status" role="status"></div>
+        </details>
+        <details id="voice-section">
+          <summary>Voice Recording <small>One clip · 60 seconds</small></summary>
+          <p class="hint">Record a test here or choose an audio file up to 10 MB. A recording made here disappears when you leave. Keep important recordings on your device first.</p>
+          <div id="voice"></div>
+          <div class="controls">
+            <button data-choose="voice">Choose audio</button>
+            <button id="record">Record voice</button>
+            <button id="stop" hidden>Stop recording</button>
+            <button data-remove="voice" class="plain" hidden>Remove audio</button>
+          </div>
+          <div id="voice-status" role="status"></div>
+          <span id="timer"></span>
+        </details>
+        <details id="timeline-section">
+          <summary>Life Timeline <small>Up to 3 events</small></summary>
+          <p class="hint">Enter a year and a memory for each moment you want to include.</p>
+          <div id="events"></div>
+        </details>
+        <div class="locked"><button disabled><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Family Tree</button><small>Available with a paid memorial</small></div>
+      </section>
+      <aside>
+        <div id="cover-slot"></div>
+        <p role="alert" id="error"></p>
+        <button class="gold" id="view">View My Memorial Preview</button>
+        <p class="fine">You can come back and make changes while this page is open.</p>
+      </aside>
+    </div>
+    <div id="visitor" hidden>
+      <button class="back" id="edit">← Edit preview</button>
+      <article>
+        <div id="display-slot"></div>
+        <nav aria-label="Memorial sections"></nav>
+        <div id="memories"></div>
+      </article>
+      <section class="options">
+        <h2>Some memories deserve more than a moment.</h2>
+        <p>Preserve their photographs, stories, laughter and voice for generations to come.</p>
+        <p>Paid memorials include the full Family Tree, 500 MB of storage with upgrades available, downloadable backups and the first 12 months of preservation.</p>
+        <button class="gold" id="options">Explore Memorial Options</button>
+        <p class="fine">Leaving clears this preview. Nothing transfers to a paid memorial.</p>
+      </section>
+    </div>
+    <div id="cover" class="scene">
+      <div class="eyebrow">In loving memory</div>
+      <h2 tabindex="-1" id="display-name"></h2>
+      <div id="portrait"></div>
+      <p id="years"></p>
+      <div class="rule"></div>
+    </div>
+  </template>
+  <div class="print-only">Beyond the Dates · This temporary preview is unavailable in print.</div>
+</body>
+</html>

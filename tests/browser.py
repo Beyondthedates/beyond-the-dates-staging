@@ -16,9 +16,16 @@ for i in range(2):
 b=io.BytesIO()
 with wave.open(b,'wb') as w:w.setparams((1,2,8000,0,'NONE','NONE'));w.writeframes(bytes(16000))
 assets['3.wav']=b.getvalue()
+b=io.BytesIO()
+with wave.open(b,'wb') as w:w.setparams((1,2,8000,0,'NONE','NONE'));w.writeframes(bytes(16000*61))
+assets['long.wav']=b.getvalue()
+with tempfile.TemporaryDirectory() as td:
+ clip=str(Path(td)/'fixture.webm')
+ subprocess.check_call(['ffmpeg','-loglevel','error','-f','lavfi','-i','color=c=gold:s=180x120:r=10:d=1','-an','-vcodec','libvpx','-f','webm',clip])
+ assets['clip.webm']=Path(clip).read_bytes()
 assets['2.mp4']=subprocess.check_output(['ffmpeg','-loglevel','error','-f','lavfi','-i','color=c=gold:s=180x120:r=10:d=1','-an','-vcodec','libx264','-movflags','frag_keyframe+empty_moov','-f','mp4','pipe:1'])
 stub=json.loads(re.search(r'const stubText=(.*);',(root/'tests/v83-management-dom.cjs').read_text())[1])
-fixture='window.fileSizes='+json.dumps([len(assets[k]) for k in sorted(assets)])+';(()=>{'+stub.split('let signed=')[0]+'})();'+(root/'tests/staging-fixtures.js').read_text()
+fixture='window.fileSizes='+json.dumps([len(assets[k]) for k in sorted(assets)[:4]])+';(()=>{'+stub.split('let signed=')[0]+'})();'+(root/'tests/staging-fixtures.js').read_text()
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import parse_qs
 import threading
@@ -32,9 +39,9 @@ class Local(BaseHTTPRequestHandler):
  def do_GET(self):
   u=urlsplit(self.path);p=u.path;name=p.split('/')[-1] or 'index.html'
   if p=='/':return self.sendbytes('text/html',b'<iframe id="test"></iframe><script src="/engine.js"></script>')
-  if p=='/engine.js':return self.sendbytes('application/javascript;charset=utf-8',(root/'tests/engine.js').read_text().replace('/* quick start tests */',(root/'tests/quick-start-cases.js').read_text()).encode())
+  if p=='/engine.js':return self.sendbytes('application/javascript;charset=utf-8',(root/'tests/engine.js').read_text().replace('/* quick start tests */',(root/'tests/quick-start-cases.js').read_text()).replace('/* preview tests */',(root/'tests/preview-cases.js').read_text()).encode())
   if p.startswith('/fixtures/') and name in assets:return self.sendbytes(mimetypes.guess_type(name)[0],assets[name])
-  if name.endswith('.png') or name in ('family-help.css','family-help.js','family-mark.webp','quick-start.css','quick-start.js','operations-qr-encoder.js','renewal-assistant.js','renewal-preview.js','renewal-phone.js','legacy-links.js','legacy-shop.js','legacy-expansion.css') or name.endswith('.webmanifest'):
+  if name.endswith('.png') or name in ('free-preview.css','free-preview.js','memorial-landscape.jpg','family-help.css','family-help.js','family-mark.webp','quick-start.css','quick-start.js','operations-qr-encoder.js','renewal-assistant.js','renewal-preview.js','renewal-phone.js','legacy-links.js','legacy-shop.js','legacy-expansion.css') or name.endswith('.webmanifest'):
    if (root/name).is_file():return self.sendbytes('application/javascript;charset=utf-8' if name.endswith('.js') else mimetypes.guess_type(name)[0],(root/name).read_bytes())
   if p.startswith('/site/') and name.endswith('.html') and (root/name).is_file():
    data=(root/name).read_text()
