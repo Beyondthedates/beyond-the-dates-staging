@@ -71,7 +71,7 @@ function openStory({panel,memorial,existing,apply}){
  const d=dialog(panel,'Transfer an existing memorial');
  note(d,'For a We Remember memorial you administer, download your memorial before March 9, 2027. Public pages will become read-only; private pages will become inaccessible.');
  link(d,'Official We Remember download information','https://help.ancestry.com/hc/en-us/p/we-remember');
- note(d,'Open your downloaded memorial and copy the obituary or stories you are entitled to transfer. If you have a plain UTF-8 text file, select it below. PDF, ZIP and provider-specific archives are not parsed automatically.');
+ note(d,'Open your downloaded memorial and copy the obituary or stories you are entitled to transfer. If you have a plain UTF-8 text file, select it below. For ZIP files, PDFs or photos, choose My Memorials → Transfer a memorial instead. You can review supported files there.');
  const file=el('input',null,d);file.type='file';file.accept='.txt,text/plain';file.setAttribute('aria-label','Choose plain text memorial story');
  const t=el('textarea',null,d);t.rows=10;t.maxLength=100000;t.placeholder='Paste or review your memorial story';t.style.width='100%';t.setAttribute('aria-label','Review memorial story text');
  const m=status(d);const consent=el('input');consent.type='checkbox';label(d,'I have permission to transfer this text and have reviewed it for private information from living people.',consent);

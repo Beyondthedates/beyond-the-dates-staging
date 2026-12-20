@@ -15,6 +15,11 @@ const rpcData={
  get_my_gallery_storage:{limit_bytes:524288000,used_bytes:100,available_bytes:513802140,reserved_bytes:0,photo_bytes:100,video_bytes:0,audio_bytes:0},get_available_storage_plans:[{id:'500MB',storage_limit_bytes:524288000,annual_price_cents:1000}],
  get_life_story:memorial.biography,get_my_burial_location:[],get_my_legacy_guardian_v71:null,get_my_memorial_reminder_preferences:{},list_memorial_access:{members:[],invitations:[]},list_memorial_visitor_activity:{candle_count:0,memories:[],recent_candles:[]},btd74_console:ops
 };
+if(new URLSearchParams(location.search).get('transfer')==='1'){
+  memorial.is_published=false;
+  memorial.biography='Original story.';
+  window.qaTransfer={memorial,gallery,rpcData,updates:[],captions:[]};
+}
 window.signed=window.asStaff;window.requests=[];window.pause=false;window.denied=window.denyTest;
 const result=data=>({data,error:null});
 const rows={memorials:[memorial],memorial_gallery:gallery,memorial_family_members:[{id:uid,memorial_id:mid,is_memorial_subject:true,full_name:'Avery Example'}],memorial_timeline:profile.timeline};
@@ -23,11 +28,19 @@ rpcData.btd80_support.cases=[{id:uid,order_id:uid,category:'replacement',state:'
 let authChange;
 window.signOff=()=>{window.signed=false;authChange?.('SIGNED_OUT',null)};
 window.supabase={createClient:()=>({
- auth:{getUser:async()=>result({user:window.signed?user:null}),getSession:async()=>result({session:window.signed?{user}:null}),onAuthStateChange:f=>{authChange=f},signOut:async()=>{window.signOff();return result({})},signInWithPassword:async()=>{window.signed=true;return result({user,session:{user}})}},
+ auth:{getUser:async()=>result({user:window.signed?user:null}),getSession:async()=>result({session:window.signed?{user,access_token:'local-test'}:null}),onAuthStateChange:f=>{authChange=f},signOut:async()=>{window.signOff();return result({})},signInWithPassword:async()=>{window.signed=true;return result({user,session:{user}})}},
  from:table=>{const rowsForTable=rows[table]||[];let chain;chain=new Proxy({},{get:(t,k)=>k==='then'?(ok)=>ok(result(rowsForTable)):['single','maybeSingle'].includes(k)?async()=>result(rowsForTable[0]||null):()=>chain});return chain},
  storage:{from:()=>({createSignedUrl:async path=>result({signedUrl:location.origin+'/fixtures/'+path.split('/').at(-1)}),download:async path=>result(await (await fetch('/fixtures/'+path.split('/').at(-1))).blob())})},
  functions:{invoke:async()=>result({})},
  rpc:async(name,p={})=>{
+  if(window.qaTransfer && name==='update_my_memorial'){
+    window.qaTransfer.updates.push(p);
+    Object.assign(memorial,{full_name:p.p_full_name,birth_date:p.p_birth_date,death_date:p.p_death_date,biography:p.p_biography});
+    return result(true);
+  }
+  if(window.qaTransfer && name==='update_my_gallery_memory'){
+    window.qaTransfer.captions.push(p);return result(true);
+  }
   window.requests.push([name,p.action]);
   if(name==='create_my_living_legacy_v721'){
    const id='33333333-3333-4333-a333-333333333333';

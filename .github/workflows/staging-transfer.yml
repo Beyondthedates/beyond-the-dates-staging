@@ -1,0 +1,31 @@
+name: Memorial transfer checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'memorial-transfer.*'
+      - 'transfer-*.js'
+      - 'tests/transfer-cases.js'
+      - '.github/workflows/staging-transfer.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'Beyondthedates/beyond-the-dates-staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare local browser fixtures
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libzbar0
+          python3 -m venv "$RUNNER_TEMP/btd"
+          "$RUNNER_TEMP/btd/bin/pip" install playwright pillow
+      - name: Check staging UI and QR with fictional data
+        run: |
+          export BTD_CHROMIUM="$(command -v google-chrome)"
+          "$RUNNER_TEMP/btd/bin/python" tests/browser.py
+          "$RUNNER_TEMP/btd/bin/python" tests/decode_qr.py /tmp/btd-test-*/training.png

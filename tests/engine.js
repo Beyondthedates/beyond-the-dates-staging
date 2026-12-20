@@ -110,6 +110,7 @@ async function tabs(p,selector,n){
 }
 for(const size of [375,390,820,1440]){
  frame.width=size;frame.height=size<800?844:1000;
+ /* transfer tests */
  /* preview tests */
  /* quick start tests */
  await run('home',async()=>{
@@ -260,6 +261,8 @@ for(const size of [375,390,820,1440]){
   });
  }
  await fetch('/results',{method:'POST',body:JSON.stringify({size,results,errors,reports,agent:navigator.userAgent})});
+ const progress=document.getElementById('progress');
+ if(progress)progress.append(document.createElement('br'),size+'px, '+results.length+' passed, '+errors.length+' failed.');
  results.length=errors.length=reports.length=0;
 }
 document.title='suite finished';
