@@ -69,7 +69,8 @@ await run('V116 temporary memorial', async () => {
   const events=qa('#events input');
   setValue(events[0],'1995');await click(q('#view'));
   check(q('#visitor').hidden && q('#timeline-section').open,'partial timeline prevented');
-  ['1995','A garden','1977','Graduation','2015','Family reunion'].forEach((v,i)=>setValue(events[i],v));
+  const longEvent='They married in the little chapel near the river and celebrated 49 years together with friends and family.';
+  ['1967',longEvent,'1953','Born','2017','Family reunion'].forEach((v,i)=>setValue(events[i],v));
   await choose('photo','3.wav','audio/wav');
   check(!q('#photo img') && !!q('#photo-status').textContent,'wrong file type rejected');
   await choose('photo','broken.jpg','image/jpeg',audio);
@@ -100,7 +101,17 @@ await run('V116 temporary memorial', async () => {
   await click(q('#view'));
   check(!q('#visitor').hidden && q('#display-name').textContent===unique && q('#years').textContent.includes('1958'),'visitor cover');
   check(q('#memories p').textContent===literal && !q('#memories p b'),'story rendered as plain text');
-  check(qa('li b').map(n=>n.textContent).join() === '1977,1995,2015','timeline chronological');
+  check(qa('li b').map(n=>n.textContent).join() === '1953,1967,2017','timeline chronological');
+  const lineCount=element=>{
+    const range=doc.createRange();
+    range.selectNodeContents(element);
+    return range.getClientRects().length;
+  };
+  const descriptions=qa('li span');
+  check(descriptions[1].textContent===longEvent && lineCount(descriptions[1])>1,'long timeline memory wraps intact');
+  check(qa('li b').every(year=>lineCount(year)===1),'each timeline year stays on one line');
+  check(descriptions.every(n=>Math.abs(n.getBoundingClientRect().left-descriptions[0].getBoundingClientRect().left)<1),
+    'short and long timeline memories align');
   check(qa('nav button').length===5 && qa('#memories video,#memories audio,#memories img').length===3,'all media and shortcuts');
   await click(q('nav button'));
   check(r.activeElement===q('#memories h2'),'accessible navigation without URL state');
