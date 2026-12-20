@@ -6,6 +6,7 @@ on:
       - 'memorial-transfer.*'
       - 'transfer-*.js'
       - 'tests/transfer-cases.js'
+      - 'tests/browser.py'
       - '.github/workflows/staging-transfer.yml'
 permissions:
   contents: read
@@ -27,5 +28,14 @@ jobs:
       - name: Check staging UI and QR with fictional data
         run: |
           export BTD_CHROMIUM="$(command -v google-chrome)"
+          node tests/v120-writer.cjs
           "$RUNNER_TEMP/btd/bin/python" tests/browser.py
+      - name: Verify tree and plain text dialogs
+        if: always()
+        run: |
+          export BTD_CHROMIUM="$(command -v google-chrome)"
+          "$RUNNER_TEMP/btd/bin/python" tests/v119-transfer-browser.py
+      - name: Verify printed QR code
+        if: always()
+        run: |
           "$RUNNER_TEMP/btd/bin/python" tests/decode_qr.py /tmp/btd-test-*/training.png

@@ -1,9 +1,10 @@
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 GED=("\n".join(["0 HEAD","1 CHAR UTF-8","0 @I1@ INDI","1 NAME Example /Subject/","1 DEAT Y","0 @I2@ INDI","1 NAME Example /Parent/","1 DEAT Y","0 @I3@ INDI","1 NAME Private /Living/","0 @F1@ FAM","1 HUSB @I2@","1 CHIL @I1@","0 TRLR"])).encode()
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path="/usr/bin/chromium",headless=True,args=["--no-sandbox"])
+    browser=p.chromium.launch(executable_path=os.environ.get('BTD_CHROMIUM','/usr/bin/chromium'),headless=True,args=["--no-sandbox"])
     for width in (390, 1024):
         page=browser.new_page(viewport={"width":width,"height":844})
         page.set_content('<main></main>')

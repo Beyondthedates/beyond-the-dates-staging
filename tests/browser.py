@@ -86,6 +86,7 @@ class Local(BaseHTTPRequestHandler):
   if self.path=='/results':
    j=json.loads(data);issued.append(j)
    print(j['size'],len(j['results']),j['errors'],flush=True)
+   print('Transfer checks',sum('transfer' in path.lower() for path,label in j['results']),flush=True)
   elif self.path=='/error':
    print('browser error',data[:150],flush=True);errors.append(str(data[:150]))
   elif self.path=='/archive':
@@ -108,12 +109,7 @@ print(out,flush=True)
 srv=ThreadingHTTPServer(('127.0.0.1',0),Local)
 address='http://127.0.0.1:'+str(srv.server_port)
 threading.Thread(target=srv.serve_forever,daemon=True).start()
-if '--serve' in sys.argv:
- print(address,flush=True)
- for _ in range(1200):
-  if len(issued)>=4:break
-  time.sleep(.25)
-elif '--gtk' in sys.argv:
+if '--gtk' in sys.argv:
  from webkit_runner import start
  start(address)
 else:
@@ -121,8 +117,13 @@ else:
  with sync_playwright() as pw:
   browser=pw.chromium.launch(executable_path=os.environ.get('BTD_CHROMIUM'))
   page=browser.new_page()
+  page.on('pageerror',lambda e: print('UI exception',str(e)[:160],flush=True))
   page.goto(address)
-  page.wait_for_function('document.title==="suite finished"',timeout=120000)
+  deadline=time.monotonic()+220
+  while time.monotonic()<deadline and page.title()!='suite finished':
+   if page.title().startswith('ERROR'):raise RuntimeError(page.title())
+   time.sleep(.2)
+  assert page.title()=='suite finished',page.title()
   browser.close()
 srv.shutdown()
 (out/'results.json').write_text(json.dumps(issued,indent=2))
