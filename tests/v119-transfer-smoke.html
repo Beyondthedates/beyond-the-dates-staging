@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>V119 staging transfer smoke test</title>
+<style>body{font:16px system-ui;margin:1rem}dialog{max-width:90vw}label{display:block;margin:.5rem 0}button{margin:.25rem;padding:.5rem}textarea,select{max-width:100%}#report{white-space:pre-wrap}</style>
+<h1>V119 private transfer smoke test</h1><p>Synthetic records only. The test uses a simulated save and never connects to a database.</p><pre id="report">Running…</pre><main></main>
+<script src="../transfer-v119.js?v=119"></script><script src="../transfer-ui-v119.js?v=119"></script><script>
+(async()=>{
+const panel=document.querySelector('main'),out=document.querySelector('#report');const results=[];
+const check=(condition,name)=>{if(!condition)throw Error(name);results.push('PASS '+name);out.textContent=results.join('\n');};
+const wait=async(fn)=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,25));}throw Error('Timed out');};
+const GED=['0 HEAD','1 CHAR UTF-8','0 @I1@ INDI','1 NAME Example /Subject/','1 DEAT Y','0 @I2@ INDI','1 NAME Example /Parent/','1 DEAT Y','0 @I3@ INDI','1 NAME Living /Relative/','0 @F1@ FAM','1 HUSB @I2@','1 CHIL @I1@','0 TRLR'].join('\n');
+function file(input,name,content){const data=new DataTransfer();data.items.add(new File([content],name,{type:'text/plain'}));input.files=data.files;input.dispatchEvent(new Event('change'));}
+function click(d,name){const b=[...d.querySelectorAll('button')].find(b=>b.textContent===name);if(!b)throw Error('Missing '+name);b.click();return b;}
+function consent(d){return [...d.querySelectorAll('input[type=checkbox]')].at(-1);}
+let saved=[],story='';
+const opts={panel,memorial:{full_name:'Example Subject'},root:{id:'root'},people:[{full_name:'Example Subject'}],save:async p=>{saved.push(p);return {members_added:p.members.length,relationships_added:p.relationships.length}}};
+async function tree(save){const d=BTDTransferUI119.openTree({...opts,save});file(d.querySelector('[type=file]'),'fixture.ged',GED);await wait(()=>d.querySelector('select'));const s=d.querySelector('select');s.value='@I1@';s.dispatchEvent(new Event('change'));click(d,'Select all available');return d;}
+try{
+let d=await tree(opts.save);check(!d.querySelector('[data-people]').textContent.includes('Living Relative'),'living relatives excluded');
+check([...d.querySelectorAll('button')].find(b=>b.textContent==='Import reviewed relatives').disabled,'consent required');
+consent(d).click();click(d,'Import reviewed relatives');await wait(()=>!d.isConnected);
+check(saved.length===1&&saved[0].members.length===1&&saved[0].relationships[0].a===0&&saved[0].relationships[0].b===1,'reviewed tree mapping and successful save');
+d=await tree(async()=>{throw Error('Synthetic network error')});consent(d).click();const send=click(d,'Import reviewed relatives');await wait(()=>d.textContent.includes('Import was not confirmed'));
+check(send.disabled,'uncertain save blocks retry');click(d,'Close');await wait(()=>!d.isConnected);
+d=BTDTransferUI119.openStory({panel,memorial:opts.memorial,existing:'Existing story',apply:t=>{story=t}});
+file(d.querySelector('[type=file]'),'story.txt','Transferred story \x3cscript>literal');
+await wait(()=>d.querySelector('textarea').value.includes('Transferred story'));
+click(d,'Add to story editor');check(d.isConnected&&story==='','story requires permission');
+d.querySelector('[type=checkbox]').click();click(d,'Add to story editor');await wait(()=>!d.isConnected);
+check(story==='Existing story\n\nTransferred story \x3cscript>literal','story append, literal text, no overwrite');
+out.textContent=results.join('\n')+'\nALL PASS';document.body.dataset.result='pass';
+}catch(e){out.textContent=results.join('\n')+'\nFAIL '+e.message;document.body.dataset.result='fail';}
+})();
+</script></html>
