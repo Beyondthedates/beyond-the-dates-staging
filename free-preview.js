@@ -56,20 +56,23 @@
   };
 
   const formats = {
-    photo: ['image/jpeg','image/png','image/webp'],
+    photo: ['image/jpeg','image/png','image/webp','image/heic','image/heif'],
     video: ['video/mp4','video/quicktime','video/webm'],
     voice: ['audio/mp4','audio/x-m4a','audio/m4a','audio/mpeg','audio/wav','audio/x-wav','audio/aac','audio/webm','audio/ogg']
   };
   // Some mobile/file providers return a blank or generic MIME type.
   // Only recover known extensions; the browser must still decode the file.
   const extensions = {
-    photo: {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'},
+    photo: {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif'},
     video: {mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm'},
     voice: {m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',aac:'audio/aac',webm:'audio/webm',ogg:'audio/ogg'}
   };
   function mediaType(kind, file) {
     const supplied = (file.type || '').toLowerCase().split(';')[0].trim();
     if (formats[kind].includes(supplied)) return supplied;
+    if (kind === 'photo' && supplied === 'image/jpg') return 'image/jpeg';
+    if (kind === 'photo' && supplied === 'image/x-heic') return 'image/heic';
+    if (kind === 'photo' && supplied === 'image/x-heif') return 'image/heif';
     if (kind === 'video' && supplied === 'video/x-m4v') return 'video/mp4';
     if (kind === 'video' && supplied === 'video/x-quicktime') return 'video/quicktime';
     if (!supplied || supplied === 'application/octet-stream') {
@@ -218,7 +221,7 @@
         return;
       }
       if (!recordedSeconds && !formats[kind].includes(type)) {
-        status(kind, kind === 'video' ? 'Choose an MP4, MOV or WebM video. If your phone uses another format, export an MP4 first.' : kind === 'voice' ? 'Choose an audio file such as M4A, MP3 or WAV.' : 'Choose a JPG, PNG or WebP photograph.');
+        status(kind, kind === 'video' ? 'Choose an MP4, MOV or WebM video. If your phone uses another format, export an MP4 first.' : kind === 'voice' ? 'Choose an audio file such as M4A, MP3 or WAV.' : 'Choose a JPG, PNG, WebP or HEIC/HEIF photograph.');
         return;
       }
       const photo = kind === 'photo';
@@ -251,8 +254,8 @@
         controls();
         showCover();
       }
-      media.onerror = () => fail(kind === 'video' ? 'This video cannot be opened on this device. Try a downloaded MP4 (H.264) clip.' : 'Your browser could not open this file. Please try another.');
-      entry.timer = setTimeout(() => fail(kind === 'video' ? 'This video could not be opened in time. Save it to your device first and try again.' : 'This file did not open. Please try another.'), kind === 'video' ? 30000 : 15000);
+      media.onerror = () => fail(kind === 'video' ? 'This video cannot be opened on this device. Try a downloaded MP4 (H.264) clip.' : photo ? 'This photo cannot be opened on this device. Try a JPG/PNG copy or take a screenshot of the photo and select that.' : 'Your browser could not open this file. Please try another.');
+      entry.timer = setTimeout(() => fail(kind === 'video' ? 'This video could not be opened in time. Save it to your device first and try again.' : photo ? 'This photo did not open in time. Save a copy to your device and try again.' : 'This file did not open. Please try another.'), kind === 'voice' ? 15000 : 30000);
       media.draggable = false;
       if (photo) {
         media.alt = 'Selected photograph';

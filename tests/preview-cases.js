@@ -75,6 +75,12 @@ await run('V116 temporary memorial', async () => {
   check(!q('#photo img') && !!q('#photo-status').textContent,'wrong file type rejected');
   await choose('photo','broken.jpg','image/jpeg',audio);
   check(!q('#photo img') && !!q('#photo-status').textContent,'bad image rejected');
+  await choose('photo','0.jpg','application/octet-stream');
+  check(!!q('#photo img') && !!q('#portrait img'), 'generic image MIME recovers recognized extension');
+  await click(q('[data-remove=photo]'));
+  await choose('photo','0.jpg','');
+  check(!!q('#photo img'), 'blank image MIME recovers recognized extension');
+  await click(q('[data-remove=photo]'));
   await choose('photo','0.jpg','image/jpeg');
   check(q('#photo img')?.naturalWidth===180 && !!q('#portrait img') && q('[data-choose=photo]').hidden,'one portrait');
   await click(q('[data-remove=photo]'));
