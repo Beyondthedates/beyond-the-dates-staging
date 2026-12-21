@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'memorial-transfer.*'
+      - 'christmas-pilot.*'
       - 'transfer-*.js'
       - 'index.html'
       - 'tests/*.cjs'
@@ -36,6 +37,10 @@ jobs:
           node --test tests/v119-transfer.cjs tests/v120-writer.cjs tests/v122-support-gate.cjs tests/v124-recovery.cjs tests/v127-push-dispatch.cjs
           node tests/notifications.cjs
           node tests/renewal-assistant.cjs
+          node tests/v105-pilot-dom.cjs
+          node tests/v130-gift-dom.cjs
+          node tests/v130-gift-qr.cjs /tmp/btd-gift-qr.pgm
+          "$RUNNER_TEMP/btd/bin/python" tests/v130-gift-qr.py /tmp/btd-gift-qr.pgm
           "$RUNNER_TEMP/btd/bin/python" tests/browser.py
       - name: Verify tree and plain text dialogs
         if: always()
