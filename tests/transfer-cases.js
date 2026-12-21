@@ -33,6 +33,12 @@
    check(safe.name==='Example' && safe.birth==='1941-04-03' && safe.story==='Hello & goodbye','plain text from HTML');
    const pdf=await r([await asset('sample.pdf')]);check(pdf.name==='Test Harper' && pdf.story==='A sample story.','selectable PDF text');
    const csv=await r([new win.File(['Memory,Author\n"Thank you, friend",Jo'],'messages.csv')]);check(csv.memories[0]==='Thank you, friend\n— Jo','CSV quotes and author');
+   const malformed=await r([new win.File(['Memory,Memory\nKeep,Drop'],'bad.csv')]);check(!malformed.memories.length && malformed.notes.join().includes('repeated'), 'duplicate CSV header refused');
+   const uneven=await r([new win.File(['Memory,Author\nKeep,Jo,Extra'],'uneven.csv')]);check(!uneven.memories.length && uneven.notes.join().includes('column counts'),'uneven CSV refused');
+   const fallback=await r([new win.File(['{'],'Memorial.json'),new win.File(['Name: Example Person\nObituary: Recovered from text'],'Memorial.txt')]);
+   check(fallback.name==='Example Person' && fallback.story==='Recovered from text' && fallback.notes.length,'corrupt JSON never hides text fallback');
+   const valid=await r([new win.File(['Name: Backup Person\nObituary: Backup text'],'Memorial.txt'),new win.File([JSON.stringify({name:'Primary Person',obituary:'Primary story'})],'Memorial.json')]);
+   check(valid.name==='Primary Person' && valid.story==='Primary story' && valid.notes.join().includes('using Memorial.json first'),'valid primary preferred regardless of file order');
    const invalidMedia=await r([new win.File(['unreadable'],'recording.mp4')]);check(!invalidMedia.media.length && invalidMedia.notes.length,'invalid media warning');
    const av=await r([await asset('3.wav'),await asset('2.mp4')]);check(av.media.length===2 && av.media[0].kind==='audio'&&av.media[1].kind==='video','audio and video');
  });

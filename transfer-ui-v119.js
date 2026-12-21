@@ -32,7 +32,10 @@ function openTree({panel,memorial,root,people,save}){
    if(!tree||!rootId||!chosen.size)return;
    try{plan=core.planTree(tree,rootId,[...chosen],people);
      el('h3','Review '+plan.members.length+' relatives and '+plan.relationships.length+' connections',result);
-     note(result,'Subject in the file: '+tree.people.find(p=>p.id===rootId).name+' → '+memorial.full_name+'. The existing subject will stay unchanged.');
+     const sourceName=tree.people.find(p=>p.id===rootId).name;
+     note(result,'Subject in the file: '+sourceName+' → '+memorial.full_name+'. The existing subject will stay unchanged.');
+     if(sourceName.normalize('NFC').trim().toLowerCase()!==memorial.full_name.normalize('NFC').trim().toLowerCase())
+       note(result,'Names differ. Verify this is the same person before confirming.');
      const names=[memorial.full_name,...plan.members.map(p=>p.full_name)];
      const list=el('ul',null,result);for(const r of plan.relationships)el('li',names[r.b]+' is '+names[r.a]+'’s '+r.type.replace('_',' '),list);
      if(!plan.relationships.length)note(result,'These relatives have no retained connections; you can connect them manually later.');
@@ -73,10 +76,10 @@ function openStory({panel,memorial,existing,apply}){
  link(d,'Official We Remember download information','https://help.ancestry.com/hc/en-us/p/we-remember');
  note(d,'Open your downloaded memorial and copy the obituary or stories you are entitled to transfer. If you have a plain UTF-8 text file, select it below. For ZIP files, PDFs or photos, choose My Memorials → Transfer a memorial instead. You can review supported files there.');
  const file=el('input',null,d);file.type='file';file.accept='.txt,text/plain';file.setAttribute('aria-label','Choose plain text memorial story');
- const t=el('textarea',null,d);t.rows=10;t.maxLength=100000;t.placeholder='Paste or review your memorial story';t.style.width='100%';t.setAttribute('aria-label','Review memorial story text');
+ const t=el('textarea',null,d);t.rows=10;t.maxLength=50000;t.placeholder='Paste or review your memorial story';t.style.width='100%';t.setAttribute('aria-label','Review memorial story text');
  const m=status(d);const consent=el('input');consent.type='checkbox';label(d,'I have permission to transfer this text and have reviewed it for private information from living people.',consent);
  note(d,'This adds the reviewed text to the existing story editor for you to check and save. Download photographs from the original memorial Gallery and use Photos, Videos & Voice to upload them separately. Review all privacy settings before publishing.');
- let reading=0;file.onchange=async()=>{let v=++reading;consent.checked=false;try{const text=await core.readText(file.files[0],500000);if(v!==reading||!d.isConnected)return;if(text.length>100000)throw Error('The text exceeds the story limit.');t.value=text;m.textContent='Text loaded locally. Review it before continuing.';}catch(e){if(v===reading&&d.isConnected)m.textContent=e.message;}file.value='';};
+ let reading=0;file.onchange=async()=>{let v=++reading;consent.checked=false;try{const text=await core.readText(file.files[0],500000);if(v!==reading||!d.isConnected)return;if(text.length>50000)throw Error('The text exceeds the story limit.');t.value=text;m.textContent='Text loaded locally. Review it before continuing.';}catch(e){if(v===reading&&d.isConnected)m.textContent=e.message;}file.value='';};
  t.oninput=()=>{reading++;consent.checked=false;};
  const btn=button('Add to story editor',d,()=>{if(!consent.checked){m.textContent='Confirm permission and privacy review first.';return;}try{const combined=core.storyDraft(existing,t.value);apply(combined);d.close();}catch(e){m.textContent=e.message;}},true);
  button('Cancel',d,()=>d.close());d.addEventListener('close',()=>{reading++;t.value='';file.value='';});return d;

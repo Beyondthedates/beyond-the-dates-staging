@@ -60,6 +60,13 @@
     if(!people.length||people.length>10000||families.length>20000)throw Error('Choose a valid tree with 1 to 10,000 people.');
     const byId=new Map(people.map(p=>[p.id,p])),links=[],seen=new Set();
     function add(a,b,type){if(a===b||!byId.has(a)||!byId.has(b)){ambiguousLinks++;return;}if(type==='spouse'&&a>b)[a,b]=[b,a];const k=JSON.stringify([a,b,type]);if(seen.has(k))return;seen.add(k);links.push({a,b,type});}
+    // Some exports include reciprocal FAMC links but omit a CHIL entry.
+    const familyById=new Map(families.map(f=>[f.id,f]));
+    for(const p of people)for(const familyId of p.ped.keys()){
+      const f=familyById.get(familyId);
+      if(!f){ambiguousLinks++;continue}
+      if(!f.children.includes(p.id))f.children.push(p.id);
+    }
     for(const f of families){
       if(f.private)continue;
       if(f.parents.length>2){ambiguousLinks++;continue;}
@@ -86,6 +93,25 @@
     const map=new Map([[rootId,0]]);
     const members=people.map((p,i)=>{map.set(p.id,i+1);return {full_name:p.name,birth_date:p.birth,death_date:p.death};});
     const relationships=tree.links.filter(r=>map.has(r.a)&&map.has(r.b)).map(r=>({a:map.get(r.a),b:map.get(r.b),type:r.type}));
+    // Reject impossible ancestry rather than saving an ancestor as their own descendant.
+    const today=new Date().toISOString().slice(0,10);
+    if(people.some(p=>p.birth>today||p.death>today))throw Error('A relative has a future birth or death date. Correct the source file.');
+    const parents=new Map(), pairs=new Map();
+    for(const r of relationships){
+      if(r.type==='spouse')continue;
+      const pair=r.a+':'+r.b;
+      if(pairs.has(pair)&&pairs.get(pair)!==r.type)throw Error('Conflicting biological and adoptive relationships. Review the source.');
+      pairs.set(pair,r.type);
+      if(!parents.has(r.a))parents.set(r.a,[]);
+      parents.get(r.a).push(r.b);
+    }
+    const active=new Set(),done=new Set();
+    function visit(id){
+      if(active.has(id))throw Error('A circular parent relationship was found. Correct the source or exclude the conflicting relatives.');
+      if(done.has(id))return;
+      active.add(id);for(const p of parents.get(id)||[])visit(p);active.delete(id);done.add(id);
+    }
+    for(const id of map.values())visit(id);
     if(relationships.length>MAX_LINKS)throw Error('Too many relationships in this selection.');
     return {members,relationships,rootId,excluded:tree.people.length-people.length-1};
   }
@@ -95,7 +121,7 @@
     if(!incoming)throw Error('Enter or select the memorial story first.');
     if(existing.trim()&&existing.trim().includes(incoming))throw Error('This text is already in your story.');
     const combined=[existing.trim(),incoming].filter(Boolean).join('\n\n');
-    if(combined.length>100000)throw Error('The combined story exceeds the 100,000 character limit.');
+    if(combined.length>50000)throw Error('The combined story exceeds the 50,000 character limit.');
     return combined;
   }
   async function readText(file,limit=MAX_FILE){

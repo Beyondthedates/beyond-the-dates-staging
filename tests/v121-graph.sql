@@ -1,0 +1,35 @@
+begin;
+do $$ declare u uuid:=gen_random_uuid(); v uuid:=gen_random_uuid(); w uuid:=gen_random_uuid(); m uuid;n uuid; r uuid; s uuid;begin
+ insert into auth.users(id,email,email_confirmed_at,is_anonymous) values(u,u||'@example.invalid',now(),false),(v,v||'@example.invalid',now(),false),(w,w||'@example.invalid',null,false);
+ insert into public.memorials(owner_id,full_name,is_published,storage_plan_id,legacy_kind) values(u,'V119 Fixture Subject',false,'500MB','memorial') returning id into m;
+ insert into public.memorials(owner_id,full_name,is_published,storage_plan_id,legacy_kind) values(v,'V119 Other Subject',false,'500MB','memorial') returning id into n;
+ insert into public.memorial_family_members(memorial_id,full_name,life_status,is_memorial_subject,is_public) values(m,'V119 Fixture Subject','deceased',true,true) returning id into r;
+ insert into public.memorial_family_members(memorial_id,full_name,life_status,is_memorial_subject,is_public) values(n,'V119 Other Subject','deceased',true,false) returning id into s;
+ perform set_config('qa.u',u::text,true);perform set_config('qa.v',v::text,true);perform set_config('qa.w',w::text,true);perform set_config('qa.m',m::text,true);perform set_config('qa.n',n::text,true);perform set_config('qa.r',r::text,true);perform set_config('qa.s',s::text,true);
+ if has_function_privilege('anon','public.import_reviewed_family_tree_v119(uuid,uuid,jsonb,jsonb,boolean)','EXECUTE') then raise exception 'Anon grant';end if;
+end $$;
+set local role authenticated;
+do $$ declare m uuid:=current_setting('qa.m')::uuid; n uuid:=current_setting('qa.n')::uuid; r uuid:=current_setting('qa.r')::uuid; s uuid:=current_setting('qa.s')::uuid; members jsonb:='[{"full_name":"Fixture Parent","birth_date":"1900-01-01","death_date":"1970-01-01"},{"full_name":"Fixture Grandparent","birth_date":null,"death_date":null}]'; links jsonb:='[{"a":0,"b":1,"type":"parent"},{"a":1,"b":2,"type":"adoptive_parent"}]'; result jsonb;begin
+ perform set_config('request.jwt.claim.sub',current_setting('qa.v'),true);
+ begin perform public.import_reviewed_family_tree_v119(m,r,members,links,true);raise exception 'Cross owner allowed' using errcode='XX000';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',current_setting('qa.w'),true);
+ begin perform public.import_reviewed_family_tree_v119(m,r,members,links,true);raise exception 'Unverified allowed' using errcode='XX000';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',current_setting('qa.u'),true);
+ begin perform public.import_reviewed_family_tree_v119(m,s,members,links,true);raise exception 'Wrong root allowed' using errcode='XX000';exception when raise_exception then null;end;
+ begin perform public.import_reviewed_family_tree_v119(m,r,members,links,false);raise exception 'Consent bypassed' using errcode='XX000';exception when raise_exception then null;end;
+ begin perform public.import_reviewed_family_tree_v119(m,r,members,'[{"a":0,"b":9,"type":"parent"}]',true);raise exception 'Invalid graph allowed' using errcode='XX000';exception when raise_exception then null;end;
+ begin perform public.import_reviewed_family_tree_v119(m,r,members,'[{"a":0,"b":1,"type":"parent"},{"a":1,"b":0,"type":"parent"}]',true);raise exception 'Cycle allowed' using errcode='XX000';exception when raise_exception then null;end;
+ begin perform public.import_reviewed_family_tree_v119(m,r,members,'[{"a":0,"b":1,"type":"parent"},{"a":0,"b":1,"type":"adoptive_parent"}]',true);raise exception 'Conflicting parent roles allowed' using errcode='XX000';exception when raise_exception then null;end;
+ begin perform public.import_reviewed_family_tree_v119(m,r,members,'[{"a":0,"b":1,"type":"spouse"},{"a":1,"b":0,"type":"spouse"}]',true);raise exception 'Duplicate spouse allowed' using errcode='XX000';exception when raise_exception then null;end;
+ if (select count(*) from public.memorial_family_members where memorial_id=m)<>1 then raise exception 'Partial write';end if;
+ result:=public.import_reviewed_family_tree_v119(m,r,members,links,true);
+ if result<> '{"members_added":2,"relationships_added":2}'::jsonb then raise exception 'Incorrect counts';end if;
+ if (select count(*) from public.memorial_family_members where memorial_id=m and not is_memorial_subject and not is_public and life_status='deceased')<>2 then raise exception 'Private defaults incorrect';end if;
+ if not exists(select 1 from public.memorial_family_members where id=r and is_public and full_name='V119 Fixture Subject') then raise exception 'Original root overwritten';end if;
+ if (select count(*) from public.memorial_family_relationships where memorial_id=m)<>2 then raise exception 'Wrong edge count';end if;
+ begin perform public.import_reviewed_family_tree_v119(m,r,members,links,true);raise exception 'Duplicate import allowed' using errcode='XX000';exception when raise_exception then null;end;
+ if (select count(*) from public.memorial_family_members where memorial_id=m)<>3 then raise exception 'Duplicate or partial write';end if;
+end $$;
+reset role;
+select 'PASS V121 cycle/conflict/reversed spouse rejection; V119 owner, cross-owner, unverified, anonymous grants, consent, wrong root, atomic rollback, private defaults, existing root, relationship mapping, duplicate refusal' as result;
+rollback;

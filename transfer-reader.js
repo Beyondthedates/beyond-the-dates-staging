@@ -158,6 +158,9 @@
     fields.push(cell.trim());if(fields.some(Boolean))rows.push(fields);
     const keys=(rows.shift()||[]).map(norm);
     valid(keys.length>0 && rows.length>0,'Add a header row and data to the CSV.');
+    valid(keys.length<=100 && rows.length<=1000 && keys.every(Boolean) && new Set(keys).size===keys.length,
+      'Check the CSV for empty or repeated headers, or too many columns or rows.');
+    valid(rows.every(row=>row.length===keys.length),'CSV rows have different column counts. Check the source before importing.');
     const items=rows.map(row=>Object.fromEntries(keys.map((k,i)=>[k,row[i]||''])));
     if(keys.some(k=>['message','memory','tribute','memorytext'].includes(k)))return {memories:items};
     if(keys.some(k=>['file','filename','path'].includes(k)))return {media:items};
@@ -210,7 +213,7 @@
       if(!path){note('A gallery item has no filename. Add the file separately.');continue}
       result.refs.push({file:base(path.split('?')[0]),caption:get(row,'caption','description','title')});
     }
-    if(!story && !result.name && !memories.length && !result.refs.length)note('No matching record found. Copy any text you need into the form.');
+    if(!story && !get(person,'fullname','name','displayname','memorialname','deceasedname','firstname') && !memories.length && !lists('photos','gallery','images','media','archivemedia','videos','audio').length)note('No matching record found. Copy any text you need into the form.');
   }
   // Match the staging upload handlers before offering any file to the owner.
   async function checkType(input,format){
@@ -263,7 +266,15 @@
     }
     valid(all.reduce((s,f)=>s+f.size,0)<=maxBatch,limit);
     let textSize=0,index=0;
-    const hasJSON=all.some(r=>base(r.name).toLowerCase()==='memorial.json');
+    // A valid primary record has precedence, but a corrupt primary must not hide the text fallback.
+    const rank=r=>base(r.name).toLowerCase()==='memorial.json'?0:base(r.name).toLowerCase()==='memorial.txt'?2:1;
+    all.sort((a,b)=>rank(a)-rank(b));
+    let primary=false;
+    function mergeRecord(raw,label){
+      const next={...out,memories:[...out.memories],refs:[...out.refs],notes:[...out.notes]};
+      parseRecord(raw,next,label);
+      Object.assign(out,next);
+    }
     for(const f of all){
       progress(++index,all.length);
       const name=base(f.name), type=ext(name), format=mime.get(type);
@@ -280,13 +291,13 @@
           out.media.push({name,kind,blob,hash,caption:''});
         }else{
           valid(['txt','html','htm','json','pdf','csv'].includes(type),'Unsupported file. Keep the original and add its contents manually.');
-          if(hasJSON && name.toLowerCase()==='memorial.txt'){out.notes.push(name+' — using Memorial.json first. Check the text copy for extras.');continue}
+          if(primary && name.toLowerCase()==='memorial.txt'){out.notes.push(name+' — using Memorial.json first. Check the text copy for extras.');continue}
           if(type==='pdf'){
             const s=await pdfText(await f.read());
             textSize+=s.length;
             valid(textSize<=maxText,'Too much text. Select fewer documents.');
             out.notes.push(name+' — text only. Check page headers, names and line breaks. Add photos separately.');
-            parseRecord(parseText(s),out,name);
+            mergeRecord(parseText(s),name);
             continue;
           }
           textSize+=f.size;
@@ -299,17 +310,21 @@
             if(type!=='txt')out.notes.push(name+' — text only. Remove navigation text and add images separately.');
             raw=parseText(type==='txt'?s:unmarkup(s));
           }
-          parseRecord(raw,out,name);
+          mergeRecord(raw,name);
+          if(name.toLowerCase()==='memorial.json' && out.story && out.name)primary=true;
         }
       }catch(e){
         out.notes.push(name+' — '+(e instanceof SyntaxError||e instanceof TypeError||e instanceof DOMException?'Could not read this file. Try a fresh copy or add it by hand.':e.message));
       }
     }
+    const referenceWarnings=new Set();
     for(const ref of out.refs){
       const matches=out.media.filter(x=>x.name.toLowerCase()===ref.file.toLowerCase());
-      if(matches.length!==1)out.notes.push((ref.file||'Linked item')+' — missing or ambiguous. Download the file and select it separately.');
+      if(matches.length!==1)referenceWarnings.add((ref.file||'Linked item')+' — missing or ambiguous. Download the file and select it separately.');
       else if(ref.caption && !matches[0].caption)matches[0].caption=ref.caption;
+      else if(ref.caption && matches[0].caption!==ref.caption)referenceWarnings.add(ref.file+' — different captions found. Check the original.');
     }
+    out.notes.push(...referenceWarnings);
     if(!out.name && !out.story && !out.media.length && !out.memories.length)out.notes.push('No story or media recognized. Paste text or choose other files.');
     return out;
   }

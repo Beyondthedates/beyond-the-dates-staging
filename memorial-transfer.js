@@ -242,6 +242,13 @@
       const dates=draft.birth&&draft.death?displayDate(draft.birth)+' – '+displayDate(draft.death):
         draft.birth?'Born '+displayDate(draft.birth):draft.death?'In remembrance · '+displayDate(draft.death):'In loving memory';
       page('03 / 03   •   Private preview',draft.name,dates);
+      if(state.notes.length){
+        const warnings=el('details',null,'bt-alert');
+        warnings.append(el('summary',state.notes.length+' source notice(s) — check before saving'));
+        const list=el('ul');
+        for(const notice of state.notes)list.append(el('li',notice));
+        warnings.append(list);screen.append(warnings);
+      }
       if(draft.story)screen.append(el('h2','Life Story'),el('p',draft.story,'bt-story'));
       if(draft.items.length){
         screen.append(el('h2','Selected memories'));

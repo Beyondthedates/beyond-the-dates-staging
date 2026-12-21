@@ -10,3 +10,21 @@ test('bad grammar, missing trailer, identifier duplicates, non UTF-8 and invalid
 test('adoptive pedigree, explicit marriage only',()=>{let t=x.parseGEDCOM(fixture.replace('1 DEAT Y\n0 @I2@','1 DEAT Y\n1 FAMC @F1@\n2 PEDI adopted\n0 @I2@').replace('1 HUSB @I2@\n1 CHIL','1 HUSB @I2@\n1 WIFE @I5@\n1 MARR\n1 CHIL'));assert(t.links.some(r=>r.a==='@I1@'&&r.b==='@I2@'&&r.type==='adoptive_parent'));assert(t.links.some(r=>r.type==='spouse'));});
 test('story append preserves contents and refuses repeat, invalid binary, oversize',()=>{assert.equal(x.storyDraft('Original story','Transferred story'),'Original story\n\nTransferred story');assert.throws(()=>x.storyDraft('Original story','Original story'));assert.throws(()=>x.storyDraft('','a\0b'));assert.throws(()=>x.storyDraft('','x'.repeat(100001)));assert.throws(()=>x.storyDraft('',' '));});
 test('markup stays literal and parser never resolves remote objects',()=>{const t=x.parseGEDCOM(fixture.replace('Example /Parent/','<img src=x onerror=alert(1)> /Parent/'));assert(t.people[1].name.includes('<img'));assert(!Object.hasOwn(t.people[1],'url'));assert.equal(x.storyDraft('','<script>not executable</script>'),'<script>not executable</script>');});
+test('V121 reciprocal child records are mapped, missing families reported',()=>{
+ const t=x.parseGEDCOM(fixture.replace('1 DEAT Y\n0 @I2@','1 DEAT Y\n1 FAMC @F1@\n1 FAMC @missing@\n0 @I2@').replace('1 CHIL @I1@\n',''));
+ assert(t.links.some(r=>r.a==='@I1@'&&r.b==='@I2@'&&r.type==='parent'));assert.equal(t.ambiguousLinks,1);
+});
+test('V121 circular ancestry and conflicting adoptive relationships rejected',()=>{
+ const t=x.parseGEDCOM(fixture);
+ t.links.push({a:'@I2@',b:'@I1@',type:'parent'});
+ assert.throws(()=>x.planTree(t,'@I1@',['@I2@'],existing),/circular/);
+ t.links.pop();
+ t.links.push({a:'@I1@',b:'@I2@',type:'adoptive_parent'});
+ assert.throws(()=>x.planTree(t,'@I1@',['@I2@'],existing),/Conflicting/);
+});
+test('V121 future dates and actual 50k storage limit',()=>{
+ const t=x.parseGEDCOM(fixture);t.people[1].death='9999-01-01';
+ assert.throws(()=>x.planTree(t,'@I1@',['@I2@'],existing),/future/);
+ assert.equal(x.storyDraft('','x'.repeat(50000)).length,50000);
+ assert.throws(()=>x.storyDraft('','x'.repeat(50001)),/50,000/);
+});

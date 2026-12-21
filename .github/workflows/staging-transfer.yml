@@ -5,6 +5,8 @@ on:
     paths:
       - 'memorial-transfer.*'
       - 'transfer-*.js'
+      - 'index.html'
+      - 'tests/*.cjs'
       - 'tests/transfer-cases.js'
       - 'tests/browser.py'
       - '.github/workflows/staging-transfer.yml'
@@ -28,7 +30,9 @@ jobs:
       - name: Check staging UI and QR with fictional data
         run: |
           export BTD_CHROMIUM="$(command -v google-chrome)"
-          node tests/v120-writer.cjs
+          node --test tests/v119-transfer.cjs tests/v120-writer.cjs tests/v122-support-gate.cjs tests/v124-recovery.cjs
+          node tests/notifications.cjs
+          node tests/renewal-assistant.cjs
           "$RUNNER_TEMP/btd/bin/python" tests/browser.py
       - name: Verify tree and plain text dialogs
         if: always()
