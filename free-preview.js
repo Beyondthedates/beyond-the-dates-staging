@@ -60,6 +60,24 @@
     video: ['video/mp4','video/quicktime','video/webm'],
     voice: ['audio/mp4','audio/x-m4a','audio/m4a','audio/mpeg','audio/wav','audio/x-wav','audio/aac','audio/webm','audio/ogg']
   };
+  // Some mobile/file providers return a blank or generic MIME type.
+  // Only recover known extensions; the browser must still decode the file.
+  const extensions = {
+    photo: {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'},
+    video: {mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm'},
+    voice: {m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',aac:'audio/aac',webm:'audio/webm',ogg:'audio/ogg'}
+  };
+  function mediaType(kind, file) {
+    const supplied = (file.type || '').toLowerCase().split(';')[0].trim();
+    if (formats[kind].includes(supplied)) return supplied;
+    if (kind === 'video' && supplied === 'video/x-m4v') return 'video/mp4';
+    if (kind === 'video' && supplied === 'video/x-quicktime') return 'video/quicktime';
+    if (!supplied || supplied === 'application/octet-stream') {
+      const ext = (file.name || '').split('.').pop().toLowerCase();
+      return Object.hasOwn(extensions[kind], ext) ? extensions[kind][ext] : '';
+    }
+    return '';
+  }
   const node = (tag, text) => {
     const n = document.createElement(tag);
     if (text !== undefined) n.textContent = text;
@@ -194,18 +212,19 @@
     function accept(kind, file, recordedSeconds) {
       if (closed || !file || pending.has(kind) || data.has(kind)) return;
       const limit = kind === 'video' ? 50 : 10;
-      const type = file.type.toLowerCase().split(';')[0];
+      const type = mediaType(kind, file);
       if (!file.size || file.size > limit * 1024 * 1024) {
         status(kind, 'Choose a nonempty file no larger than ' + limit + ' MB.');
         return;
       }
       if (!recordedSeconds && !formats[kind].includes(type)) {
-        status(kind, kind === 'voice' ? 'Choose an audio file such as M4A, MP3 or WAV.' : 'Please choose one of the listed formats.');
+        status(kind, kind === 'video' ? 'Choose an MP4, MOV or WebM video. If your phone uses another format, export an MP4 first.' : kind === 'voice' ? 'Choose an audio file such as M4A, MP3 or WAV.' : 'Choose a JPG, PNG or WebP photograph.');
         return;
       }
       const photo = kind === 'photo';
       const media = node(photo ? 'img' : kind === 'voice' ? 'audio' : 'video');
-      const entry = {media, url:URL.createObjectURL(file)};
+      const blob = !recordedSeconds && type !== file.type ? file.slice(0,file.size,type) : file;
+      const entry = {media, url:URL.createObjectURL(blob)};
       pending.set(kind,entry);
       controls();
       status(kind,'Checking this file on your device…');
@@ -232,8 +251,8 @@
         controls();
         showCover();
       }
-      media.onerror = () => fail('Your browser could not open this file. Please try another.');
-      entry.timer = setTimeout(() => fail('This file did not open. Please try another.'), 15000);
+      media.onerror = () => fail(kind === 'video' ? 'This video cannot be opened on this device. Try a downloaded MP4 (H.264) clip.' : 'Your browser could not open this file. Please try another.');
+      entry.timer = setTimeout(() => fail(kind === 'video' ? 'This video could not be opened in time. Save it to your device first and try again.' : 'This file did not open. Please try another.'), kind === 'video' ? 30000 : 15000);
       media.draggable = false;
       if (photo) {
         media.alt = 'Selected photograph';
@@ -250,15 +269,22 @@
       media.src = entry.url;
     }
     for (const kind of Object.keys(formats)) {
+      // Keep the picker connected to the current shadow DOM while the
+      // operating system presents its native file dialog. No name/form/storage.
+      const input = node('input');
+      input.type = 'file';
+      input.hidden = true;
+      input.tabIndex = -1;
+      input.accept = [...formats[kind], ...Object.keys(extensions[kind]).map(ext=>'.'+ext)].join(',');
+      choose(kind).after(input);
+      input.onchange = () => {
+        const file = input.files?.[0];
+        input.value = '';
+        accept(kind, file);
+      };
       choose(kind).onclick = () => {
-        const input = node('input');
-        input.type = 'file';
-        input.accept = formats[kind].join(',');
-        input.onchange = () => {
-          const file = input.files[0];
-          input.value = '';
-          accept(kind, file);
-        };
+        if (closed || pending.has(kind) || data.has(kind)) return;
+        input.value = '';
         input.click();
       };
       remove(kind).onclick = () => {
@@ -443,7 +469,7 @@
       dispose() {
         closed = true;
         cancelMic();
-        for (const field of root.querySelectorAll('input, textarea')) field.value = '';
+        for (const field of root.querySelectorAll('input, textarea')) { field.value = ''; if (field.type === 'file') field.onchange = null; }
         for (const item of [...data.values(),...pending.values()]) release(item);
         data.clear();
         pending.clear();

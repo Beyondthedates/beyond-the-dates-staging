@@ -35,10 +35,10 @@ await run('V116 temporary memorial', async () => {
   const nativeClick = win.HTMLInputElement.prototype.click;
   win.HTMLInputElement.prototype.click = function(){
     if (this.type !== 'file') return nativeClick.call(this);
-    check(!this.multiple && !this.isConnected, 'single local selection');
+    check(!this.multiple && this.isConnected && this.hidden && !this.name, 'single connected temporary picker');
     const dt=new win.DataTransfer();dt.items.add(next);
     this.files=dt.files;this.dispatchEvent(new win.Event('change'));
-    check(!this.files.length,'detached file picker cleared');
+    check(!this.files.length,'temporary file picker cleared');
   };
   async function choose(kind,path,mime,blob) {
     next=new win.File([blob || await (await fetch('/fixtures/'+path)).blob()],path,{type:mime});
@@ -94,6 +94,12 @@ await run('V116 temporary memorial', async () => {
   check(!q('#voice audio') && q('#voice-status').textContent.includes('60 seconds'),'long clip rejected');
   await choose('voice','3.wav','audio/wav');
   q('#video-section').open=true;
+  await choose('video','clip.webm','application/octet-stream');
+  check(!!q('#video video'), 'generic video MIME recovers recognized extension');
+  await click(q('[data-remove=video]'));
+  await choose('video','clip.webm','');
+  check(!!q('#video video'), 'blank video MIME recovers recognized extension');
+  await click(q('[data-remove=video]'));
   await choose('video','clip.webm','video/webm');
   check(!!q('#video video') && q('[data-choose=video]').hidden,'one video '+q('#video-status').textContent);
   check(!q('video[controls],audio[controls]') && qa('.playback').length===2,'only inline playback');
