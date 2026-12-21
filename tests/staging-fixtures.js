@@ -23,6 +23,14 @@ if(new URLSearchParams(location.search).get('transfer')==='1'){
 window.signed=window.asStaff;window.requests=[];window.pause=false;window.denied=window.denyTest;
 const result=data=>({data,error:null});
 const rows={memorials:[memorial],memorial_gallery:gallery,memorial_family_members:[{id:uid,memorial_id:mid,is_memorial_subject:true,full_name:'Avery Example'}],memorial_timeline:profile.timeline};
+if(new URLSearchParams(location.search).get('noticeqa')==='1'){
+ const second='44444444-4444-4444-a444-444444444444';
+ rows.memorials.push({...memorial,id:second,full_name:'Second Example'});
+ rows.family_notifications=[
+  {id:'55555555-5555-4555-a555-555555555555',user_id:uid,memorial_id:mid,event_type:0,title:'Candle was lit',body:'First fictional candle',created_at:'2026-12-20T12:00:00Z',read_at:null},
+  {id:'66666666-6666-4666-a666-666666666666',user_id:uid,memorial_id:second,event_type:0,title:'Candle was lit',body:'Second fictional candle',created_at:'2026-12-20T12:01:00Z',read_at:null}
+ ];
+}
 Object.assign(rpcData,window.fixtures);
 rpcData.btd80_support.cases=[{id:uid,order_id:uid,category:'replacement',state:'approved',issue:'Fictional',history:[]}];
 let authChange;

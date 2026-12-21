@@ -42,6 +42,21 @@
    const invalidMedia=await r([new win.File(['unreadable'],'recording.mp4')]);check(!invalidMedia.media.length && invalidMedia.notes.length,'invalid media warning');
    const av=await r([await asset('3.wav'),await asset('2.mp4')]);check(av.media.length===2 && av.media[0].kind==='audio'&&av.media[1].kind==='video','audio and video');
  });
+ await run('V123 account-wide notification filter',async()=>{
+   await go('?account=dashboard&noticeqa=1','in');await click(button('Notifications'));
+   await wait(()=>el('#notice-list')?.innerText.includes('Second fictional candle'));
+   const filter='select[aria-label="Filter notifications by memorial"]';
+   check(el(filter)?.options.length===3 && text('#notice-list').includes('First fictional candle'),'Both owned memorials appear by default');
+   set(filter,'44444444-4444-4444-a444-444444444444');await pause();
+   check(text('#notice-list').includes('Second fictional candle')&&!text('#notice-list').includes('First fictional candle'),'Per memorial filter stays scoped');
+   width('V123 filtered notifications');
+   set(filter,'');await pause();
+   check(text('#notice-list').includes('First fictional candle')&&text('#notice-list').includes('Second fictional candle'),'All memorials restored');
+   const row=all('#notice-list .dash-notice').find(n=>n.innerText.includes('Second fictional candle'));
+   await click([...row.querySelectorAll('button')].find(n=>n.textContent==='Review visitor activity'));
+   await wait(()=>text('#dash-content').includes('Visitor activity loaded'));
+   check(text('#dash-content').includes('Second Example'),'Second candle opens matching visitor activity');
+ });
  await run('Transfer dashboard',async()=>{
    const card=()=>all('#owned-memorials button').find(b=>b.textContent==='Transfer a memorial');
    await go('?account=dashboard','in');await click(button('My Memorials'));
